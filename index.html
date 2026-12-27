@@ -2257,14 +2257,15 @@
     touchState.left = touchState.right = touchState.jump = false;
     if (boss && !boss.dead && wasBoss) {
       spawnBoss3D(boss.type, bossArenaZ - 21);
-      player.z = bossArenaZ - 4.5;
+      player.z = bossArenaZ - 6.6;
       player.vz = 0;
+      spawnInvaderSquad();
     } else {
       bossTriggered = false;
-      syncControlDeck();
     }
     ui.overlayDead.classList.add('hidden');
     gameState = 'playing';
+    syncControlDeck();
   }
 
   function showStageClear() {
@@ -3332,7 +3333,7 @@
   }
 
   function pauseGame() { gameState = 'paused'; ui.overlayPause.classList.remove('hidden'); }
-  function resumeGame() { gameState = 'playing'; ui.overlayPause.classList.add('hidden'); }
+  function resumeGame() { gameState = 'playing'; ui.overlayPause.classList.add('hidden'); syncControlDeck(); }
   function setMode(isGhost) {
     ghostMode = isGhost;
     ui.modeGhost.className = isGhost ? 'mode-btn active-ghost' : 'mode-btn';
