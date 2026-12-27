@@ -1814,7 +1814,7 @@
   if (bestEndless > 0) ui.bestEndless.textContent = `Best: ${bestEndless}m`;
 
   let player = null;
-  let segments = [], arches = [], grapples = [], vents = [], glasses = [];
+  let segments = [], arches = [], wallWindows = [], grapples = [], vents = [], glasses = [];
   let enemies = [], projectiles = [], debris = [];
   let invaders = [], shurikens = [], dangerLanes = [];
   let boss = null, bossArenaZ = -9999, bossCenterZ = -9999, bossTriggered = false;
@@ -1847,6 +1847,7 @@
       lastWallSide: 0,
       wallTimer: 0,
       wallCd: 0,
+      fellOutWindow: 0,
       orbitAngle: 0,
       orbitVel: 0,
       orbitR: BOSS_ORBIT_R,
@@ -1874,13 +1875,26 @@
     };
   }
 
+  function getOpenWindowAt(side, z, y) {
+    for (const w of wallWindows) {
+      if (w.side === side && z <= w.zStart && z >= w.zEnd && y >= w.yMin - 0.12 && y <= w.yMax) {
+        return w;
+      }
+    }
+    return null;
+  }
+
+  function addWallWindow(side, zStart, zEnd) {
+    wallWindows.push({ side, zStart, zEnd, yMin: 0.45, yMax: 8.6 });
+  }
+
   // =========================================================================
   // LEVEL BUILDER (Pure Wall-Chain Runner -> 180° Orbiting 3D Boss Courtyard!)
   // =========================================================================
   function buildStage(idx) {
     currentStageIdx = idx;
     const st = STAGES[idx];
-    segments = []; arches = []; grapples = []; vents = []; glasses = [];
+    segments = []; arches = []; wallWindows = []; grapples = []; vents = []; glasses = [];
     enemies = []; projectiles = []; debris = [];
     invaders = []; shurikens = []; dangerLanes = [];
     popups2D = []; inkSlashes2D = [];
@@ -1892,8 +1906,10 @@
     camX = 0; camY = 3.1; camZ = 6.2; camLookX = 0; camLookY = 2.0; camLookZ = -10; camRoll = 0; camFov = 63;
     camOrbitAngle = 0;
 
-    // Starting wet cobblestone runway
+    // Starting wet cobblestone runway + early showcase open window & solid horizontal stone pillar!
     segments.push({ zStart: 12, zEnd: -24, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
+    addWallWindow(1, -10, -21);
+    arches.push({ z: -18, y: 6.2, h: 1.85, depth: 2.1, gear: idx === 1, lampSide: -1, hitCd: 0 });
 
     if (idx === 3) {
       endlessBuiltZ = -24; endlessChunk = 0; bossArenaZ = -9999999; bossCenterZ = -9999999;
@@ -1913,29 +1929,38 @@
     while (z > bossStart) {
       step++;
       const pat = step % 4;
-      arches.push({ z: z - 6, gear: idx === 1, lampSide: step % 2 === 0 ? -1 : 1 });
+      const winSide = step % 2 === 0 ? 1 : -1;
 
       if (pat === 1) {
         segments.push({ zStart: z, zEnd: z - 34, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
+        arches.push({ z: z - 10, y: 6.2, h: 1.85, depth: 2.1, gear: idx === 1, lampSide: -winSide, hitCd: 0 });
+        addWallWindow(winSide, z - 12, z - 24);
         spawnEnemy3D(roster[step % roster.length], -1.8, 0, z - 15);
         spawnEnemy3D(roster[(step + 1) % roster.length], 2.0, 0, z - 27);
         z -= 34;
       } else if (pat === 2) {
-        // Pure Wall-Run / Jump-Grapple Chasm (15m — thrilling & 100% clearable without Dash!)
+        // Wall-Chain / Jump-Grapple Chasm with an open side window so you must pick the SOLID wall!
         grapples.push({ x: 0, y: 4.8, z: z - 8, cooldown: 0 });
+        addWallWindow(winSide, z - 2, z - 13);
         segments.push({ zStart: z - 15, zEnd: z - 40, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
-        spawnEnemy3D(roster[(step + 2) % roster.length], 0, 0, z - 28);
+        arches.push({ z: z - 23, y: 6.4, h: 1.85, depth: 2.1, gear: idx === 1, lampSide: winSide, hitCd: 0 });
+        spawnEnemy3D(roster[(step + 2) % roster.length], 0, 0, z - 29);
         z -= 40;
       } else if (pat === 3) {
         segments.push({ zStart: z, zEnd: z - 20, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
         glasses.push({ x: 0, y: 2.0, z: z - 9, w: 7.6, h: 3.8, broken: false });
+        arches.push({ z: z - 16, y: 6.0, h: 1.85, depth: 2.1, gear: false, lampSide: -winSide, hitCd: 0 });
         vents.push({ x: 0, z: z - 26, r: 2.8 });
         segments.push({ zStart: z - 33, zEnd: z - 56, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF, checkpoint: true });
+        arches.push({ z: z - 40, y: 6.3, h: 1.85, depth: 2.1, gear: idx === 1, lampSide: winSide, hitCd: 0 });
+        addWallWindow(-winSide, z - 36, z - 48);
         spawnEnemy3D(roster[(step + 3) % roster.length], -1.7, 0, z - 45);
         z -= 56;
       } else {
         const leftLane = step % 2 === 0;
         segments.push({ zStart: z, zEnd: z - 30, y: 0, xMin: leftLane ? -CORRIDOR_HALF : -0.7, xMax: leftLane ? 0.7 : CORRIDOR_HALF });
+        arches.push({ z: z - 8, y: 5.9, h: 1.85, depth: 2.1, gear: idx === 1, lampSide: leftLane ? 1 : -1, hitCd: 0 });
+        addWallWindow(leftLane ? -1 : 1, z - 12, z - 23);
         spawnEnemy3D(idx === 0 ? 'card' : 'pinocchio', leftLane ? -1.9 : 1.9, 0, z - 18);
         z -= 30;
       }
@@ -1944,6 +1969,8 @@
     // GRAND CIRCULAR 180° ORBITING 3D BOSS COURTYARD!
     bossArenaZ = z;
     bossCenterZ = z - 15.0;
+    // Remove any window that would clip into the Boss Courtyard entrance
+    wallWindows = wallWindows.filter(w => w.zEnd > bossArenaZ + 10);
     segments.push({ zStart: z + 2, zEnd: bossCenterZ - ARENA_HALF, y: 0, xMin: -ARENA_HALF, xMax: ARENA_HALF, checkpoint: true, isArena: true });
     spawnBoss3D(st.bossType, bossCenterZ);
   }
@@ -1953,27 +1980,36 @@
     while (endlessBuiltZ > player.z - 150) {
       endlessChunk++;
       const z = endlessBuiltZ;
-      arches.push({ z: z - 8, gear: endlessChunk % 3 === 1, lampSide: endlessChunk % 2 === 0 ? -1 : 1 });
       const pat = endlessChunk % 4;
+      const winSide = endlessChunk % 2 === 0 ? 1 : -1;
       if (pat === 1) {
         segments.push({ zStart: z, zEnd: z - 34, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
+        arches.push({ z: z - 10, y: 6.2, h: 1.85, depth: 2.1, gear: endlessChunk % 3 === 1, lampSide: -winSide, hitCd: 0 });
+        addWallWindow(winSide, z - 12, z - 24);
         spawnEnemy3D(pool[endlessChunk % pool.length], -1.8, 0, z - 15);
         spawnEnemy3D(pool[(endlessChunk + 2) % pool.length], 1.8, 0, z - 27);
         endlessBuiltZ -= 34;
       } else if (pat === 2) {
         grapples.push({ x: 0, y: 4.8, z: z - 8, cooldown: 0 });
+        addWallWindow(winSide, z - 2, z - 13);
         segments.push({ zStart: z - 15, zEnd: z - 40, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
+        arches.push({ z: z - 23, y: 6.4, h: 1.85, depth: 2.1, gear: endlessChunk % 3 === 1, lampSide: winSide, hitCd: 0 });
         spawnEnemy3D(pool[(endlessChunk + 1) % pool.length], 0, 0, z - 28);
         endlessBuiltZ -= 40;
       } else if (pat === 3) {
         segments.push({ zStart: z, zEnd: z - 20, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
         glasses.push({ x: 0, y: 2.0, z: z - 10, w: 7.4, h: 3.8, broken: false });
+        arches.push({ z: z - 16, y: 6.0, h: 1.85, depth: 2.1, gear: false, lampSide: -winSide, hitCd: 0 });
         vents.push({ x: 0, z: z - 26, r: 2.8 });
         segments.push({ zStart: z - 33, zEnd: z - 56, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF, checkpoint: true });
+        arches.push({ z: z - 40, y: 6.3, h: 1.85, depth: 2.1, gear: endlessChunk % 3 === 1, lampSide: winSide, hitCd: 0 });
+        addWallWindow(-winSide, z - 36, z - 48);
         spawnEnemy3D(pool[(endlessChunk + 3) % pool.length], 0, 0, z - 45);
         endlessBuiltZ -= 56;
       } else {
         segments.push({ zStart: z, zEnd: z - 32, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
+        arches.push({ z: z - 9, y: 5.9, h: 1.85, depth: 2.1, gear: endlessChunk % 3 === 1, lampSide: winSide, hitCd: 0 });
+        addWallWindow(winSide, z - 13, z - 24);
         spawnEnemy3D(pool[endlessChunk % pool.length], -1.5, 0, z - 16);
         spawnEnemy3D(pool[(endlessChunk + 4) % pool.length], 1.6, 0, z - 25);
         endlessBuiltZ -= 32;
@@ -2063,7 +2099,9 @@
 
   function addPopup2D(x3, y3, z3, text, color = '#fde047') {
     const p = M4.project(vpMat, x3, y3, z3);
-    popups2D.push({ x: p ? p.x : W / 2, y: p ? p.y : H * 0.42, text, color, life: 0.85, maxLife: 0.85 });
+    const px = Math.max(86, Math.min(W - 86, p ? p.x : W / 2));
+    const py = Math.max(90, Math.min(H - 150, p ? p.y : H * 0.42));
+    popups2D.push({ x: px, y: py, text, color, life: 0.85, maxLife: 0.85 });
   }
 
   function addCombo() {
@@ -2548,54 +2586,125 @@
     // Integrate 3D Position
     const prevY = player.y;
     if (!bossTriggered) {
+      if (player.fellOutWindow !== 0) {
+        player.vx = player.fellOutWindow * 9.2;
+        player.vz = -8.5;
+      }
       player.x += player.vx * dt;
       player.z += player.vz * dt;
     }
     player.y += player.vy * dt;
 
-    // Corridor Walls & Auto 3D Wall-Run (0.55s duration + 1.25s same-wall cooldown; OPPOSITE wall resets immediately!)
+    // Corridor Walls, Open Side-Wall Windows (Fall Out!) & Auto 3D Wall-Run (OPPOSITE wall resets immediately!)
     if (!bossTriggered) {
       const wallLim = CORRIDOR_HALF - 0.55;
-      if (player.x <= -wallLim) {
-        player.x = -wallLim;
-        if (!player.grounded && player.y > 0.3 && player.wallSide === 0 && (player.wallCd <= 0 || player.lastWallSide !== -1)) {
-          const chained = player.lastWallSide === 1 && player.wallCd > 0;
-          player.wallSide = -1;
-          player.lastWallSide = -1;
-          player.wallTimer = 0.55;
-          player.wallCd = 0;
-          player.vy = Math.max(player.vy, 2.8);
-          if (chained) {
-            AudioFX.jump();
-            addPopup2D(player.x + 1.0, player.y + 1.8, player.z, 'WALL CHAIN!', '#38bdf8');
+      if (player.fellOutWindow !== 0) {
+        // Tumbling out through an open Gothic window into the stormy abyss!
+        player.wallSide = 0;
+        player.heliActive = false;
+        if (Math.abs(player.x) > CORRIDOR_HALF + 3.2 || player.y < -3.6) {
+          damagePlayer('Fell out a side wall window!');
+          if (gameState === 'playing') {
+            player.fellOutWindow = 0;
+            player.y = 3.5; player.vy = 4; player.vx = 0;
+            player.z = player.checkpointZ; player.x = 0;
           }
+          return;
         }
-        if (player.vx < 0) player.vx = 0;
-      } else if (player.x >= wallLim) {
-        player.x = wallLim;
-        if (!player.grounded && player.y > 0.3 && player.wallSide === 0 && (player.wallCd <= 0 || player.lastWallSide !== 1)) {
-          const chained = player.lastWallSide === -1 && player.wallCd > 0;
-          player.wallSide = 1;
-          player.lastWallSide = 1;
-          player.wallTimer = 0.55;
-          player.wallCd = 0;
-          player.vy = Math.max(player.vy, 2.8);
-          if (chained) {
-            AudioFX.jump();
-            addPopup2D(player.x - 1.0, player.y + 1.8, player.z, 'WALL CHAIN!', '#38bdf8');
+      } else if (player.x <= -wallLim || player.x >= wallLim) {
+        const side = player.x <= -wallLim ? -1 : 1;
+        const openWin = getOpenWindowAt(side, player.z, player.y);
+        const steeringInto = side < 0
+          ? (touchState.left || keys['a'] || keys['arrowleft'])
+          : (touchState.right || keys['d'] || keys['arrowright']);
+
+        if (openWin && !player.grounded && (player.wallSide === side || steeringInto || player.vx * side > 0.6)) {
+          // NO WALL HERE — RAN INTO AN OPEN SIDE WINDOW! FALL RIGHT OUT!
+          player.fellOutWindow = side;
+          player.wallSide = 0;
+          player.wallTimer = 0;
+          player.vx = side * 9.5;
+          player.vy = Math.min(player.vy, 1.5);
+          player.flipSpin = 1.0;
+          AudioFX.wind();
+          shake = 0.36;
+          addPopup2D(player.x, player.y + 1.8, player.z, 'OUT THE WINDOW!', '#ef4444');
+        } else {
+          player.x = side * wallLim;
+          if (!openWin && !player.grounded && player.y > 0.3 && player.wallSide === 0 && (player.wallCd <= 0 || player.lastWallSide !== side)) {
+            const chained = player.lastWallSide === -side && player.wallCd > 0;
+            player.wallSide = side;
+            player.lastWallSide = side;
+            player.wallTimer = 0.55;
+            player.wallCd = 0;
+            player.vy = Math.max(player.vy, 2.8);
+            if (chained) {
+              AudioFX.jump();
+              addPopup2D(player.x - side * 1.0, player.y + 1.8, player.z, 'WALL CHAIN!', '#38bdf8');
+            }
+          } else if (openWin && player.wallSide === side) {
+            player.wallSide = 0;
+            player.wallTimer = 0;
           }
+          if (player.vx * side > 0) player.vx = 0;
         }
-        if (player.vx > 0) player.vx = 0;
       } else if (player.wallSide !== 0) {
         player.lastWallSide = player.wallSide;
         player.wallSide = 0;
         player.wallTimer = 0;
         player.wallCd = 1.25;
       }
+
+      // SOLID HORIZONTAL STONE PILLARS (arches) — Can't climb or fly too high up!
+      if (player.fellOutWindow === 0) {
+        for (const a of arches) {
+          if (a.hitCd > 0) a.hitCd -= rawDt;
+          const zHalf = (a.depth || 2.1) * 0.5 + 0.55;
+          if (Math.abs(player.z - a.z) >= zHalf) continue;
+          const yBot = (a.y || 6.2) - (a.h || 1.85) * 0.5;
+          if (player.y + 1.85 > yBot) {
+            if (prevY + 1.85 <= yBot + 0.48) {
+              // Head-bonk on underside of horizontal pillar -> stops you from rising higher!
+              player.y = yBot - 1.85;
+              player.vy = Math.min(player.vy, -5.8);
+              if (player.wallSide !== 0) {
+                player.lastWallSide = player.wallSide;
+                player.wallSide = 0; player.wallTimer = 0; player.wallCd = 0.6;
+              }
+              if (a.hitCd <= 0) {
+                a.hitCd = 0.35;
+                AudioFX.glass();
+                shake = Math.max(shake, 0.24);
+                spawnInkDebris3D(player.x, yBot - 0.1, a.z, 2, [0.55, 0.58, 0.64, 1]);
+                addPopup2D(player.x, yBot - 0.15, a.z, 'LOW PILLAR!', '#facc15');
+              }
+            } else {
+              // Climbed too high and slammed straight into the horizontal stone pillar!
+              player.y = yBot - 1.9;
+              player.vy = -8.5;
+              if (player.wallSide !== 0) {
+                player.lastWallSide = player.wallSide;
+                player.wallSide = 0; player.wallTimer = 0; player.wallCd = 1.0;
+              }
+              if (a.hitCd <= 0) {
+                a.hitCd = 0.55;
+                spawnInkDebris3D(player.x, yBot, a.z, 1, [0.55, 0.58, 0.64, 1]);
+                addPopup2D(player.x, yBot, a.z, 'PILLAR SLAM!', '#ef4444');
+                damagePlayer('Slammed into a horizontal stone pillar!');
+              }
+            }
+          }
+        }
+        // Hard viaduct ceiling limit so you can never climb above the corridor roof
+        if (player.y > 7.4) {
+          player.y = 7.4;
+          if (player.vy > 0) player.vy = -3.0;
+        }
+      }
     }
 
     // Floor Landing + 60 FPS Squash Reaction
-    const seg = getFloorAt(player.x, player.z);
+    const seg = player.fellOutWindow === 0 ? getFloorAt(player.x, player.z) : null;
     if (seg && prevY >= seg.y - 0.45 && player.y <= seg.y && player.vy <= 0) {
       if (!player.grounded && player.vy < -5) player.landSquash = 1.0;
       player.y = seg.y;
@@ -2619,7 +2728,7 @@
 
     if (player.y < -6.5) {
       damagePlayer('Fell into the dark chasm');
-      if (gameState === 'playing') { player.y = 3.5; player.vy = 4; player.z = player.checkpointZ; player.x = 0; }
+      if (gameState === 'playing') { player.fellOutWindow = 0; player.y = 3.5; player.vy = 4; player.vx = 0; player.z = player.checkpointZ; player.x = 0; }
       return;
     }
 
@@ -2951,10 +3060,10 @@
     // =========================================================================
     let tCamX, tCamY, tCamZ, tLookX, tLookY, tLookZ, tRoll, tFov;
     if (!bossTriggered) {
-      tCamX = player.x * 0.56;
-      tCamY = player.y + 3.05;
+      tCamX = Math.max(-CORRIDOR_HALF + 0.9, Math.min(CORRIDOR_HALF - 0.9, player.x * 0.56));
+      tCamY = Math.min(player.y + 3.05, 6.2);
       tCamZ = player.z + 6.3;
-      tLookX = tCamX * 0.3;
+      tLookX = player.fellOutWindow !== 0 ? player.x * 0.85 : tCamX * 0.3;
       tLookY = player.y + 1.9;
       tLookZ = player.z - 12;
       tRoll = player.wallSide !== 0 ? -player.wallSide * 0.25 : -player.vx * 0.011;
@@ -3088,16 +3197,64 @@
         }
       }
 
-      // 2. Towering Dark Photorealistic Corridor Walls (Stops cleanly at the Circular Boss Courtyard!)
+      // 2. Towering Dark Photorealistic Corridor Walls with REAL 3D OPEN GOTHIC WINDOWS!
+      const drawCorridorWallSpan = (side, zTop, zBot) => {
+        const wx = side * (CORRIDOR_HALF + 1.2);
+        const inX = side * (CORRIDOR_HALF + 0.05);
+        const outX = side * (CORRIDOR_HALF + 2.0);
+        const wins = [];
+        for (const w of wallWindows) {
+          if (w.side === side && w.zStart > zBot && w.zEnd < zTop) wins.push(w);
+        }
+        wins.sort((a, b) => b.zStart - a.zStart);
+
+        let curZ = zTop;
+        for (const w of wins) {
+          const winTop = Math.min(curZ, w.zStart);
+          const winBot = Math.max(zBot, w.zEnd);
+          if (curZ - winTop > 0.1) {
+            const len = curZ - winTop, midZ = (curZ + winTop) * 0.5;
+            draw3D(MESH.box, wallTex, wx, 9.0, midZ, 0, 0, 0, 2.4, 26, len, [0.85, 0.88, 0.94, 1], [len * 0.145, 3.5], 40, 0.65);
+          }
+          if (winTop - winBot > 0.1) {
+            const wLen = winTop - winBot, wMidZ = (winTop + winBot) * 0.5;
+            // Low stone parapet below window (top at y = 0.45) + upper stone lintel above window (bottom at y = 8.6)
+            draw3D(MESH.box, wallTex, wx, -5.5, wMidZ, 0, 0, 0, 2.4, 11.9, wLen, [0.85, 0.88, 0.94, 1], [wLen * 0.145, 1.6], 40, 0.65);
+            draw3D(MESH.box, wallTex, wx, 15.3, wMidZ, 0, 0, 0, 2.4, 13.4, wLen, [0.85, 0.88, 0.94, 1], [wLen * 0.145, 1.8], 40, 0.65);
+            // Moonlit silver-blue sill ledge + dark iron upper lintel so open window gaps pop clearly!
+            draw3D(MESH.box, TEX.white, inX, 0.48, wMidZ, 0, 0, 0, 0.36, 0.18, wLen, [0.58, 0.82, 1.0, 0.92], [1, 1], 12, 0.3, 0.72);
+            draw3D(MESH.box, TEX.white, inX, 8.55, wMidZ, 0, 0, 0, 0.46, 0.32, wLen, [0.16, 0.20, 0.28, 1], [1, 1], 32, 0.6);
+            // Iron vertical Gothic jamb frames at window start/end
+            if (w.zStart <= zTop + 0.05 && w.zStart >= zBot - 0.05) {
+              draw3D(MESH.box, TEX.white, inX, 4.5, w.zStart, 0, 0, 0, 0.48, 8.2, 0.36, [0.18, 0.22, 0.30, 1], [1, 1], 32, 0.6);
+            }
+            if (w.zEnd <= zTop + 0.05 && w.zEnd >= zBot - 0.05) {
+              draw3D(MESH.box, TEX.white, inX, 4.5, w.zEnd, 0, 0, 0, 0.48, 8.2, 0.36, [0.18, 0.22, 0.30, 1], [1, 1], 32, 0.6);
+            }
+            // Faint stormy moonlight glow at the outer plane of the open window!
+            gl.depthMask(false);
+            draw3D(MESH.box, TEX.white, outX, 4.5, wMidZ, 0, 0, 0, 0.08, 8.0, wLen, [0.46, 0.72, 1.0, 0.16], [1, 1], 8, 0, 1);
+            gl.depthMask(true);
+          }
+          curZ = winBot;
+        }
+        if (curZ - zBot > 0.1) {
+          const len = curZ - zBot, midZ = (curZ + zBot) * 0.5;
+          draw3D(MESH.box, wallTex, wx, 9.0, midZ, 0, 0, 0, 2.4, 26, len, [0.85, 0.88, 0.94, 1], [len * 0.145, 3.5], 40, 0.65);
+        }
+      };
+
       const wallBaseZ = Math.floor(camZ / 24) * 24;
       for (let i = -1; i <= 5; i++) {
         const wz = wallBaseZ - i * 24;
         if (currentStageIdx !== 3 && wz <= bossArenaZ + 8) continue;
-        draw3D(MESH.box, wallTex, -CORRIDOR_HALF - 1.2, 9.0, wz, 0, 0, 0, 2.4, 26, 24, [0.85, 0.88, 0.94, 1], [3.5, 3.5], 40, 0.65);
-        draw3D(MESH.box, wallTex,  CORRIDOR_HALF + 1.2, 9.0, wz, 0, 0, 0, 2.4, 26, 24, [0.85, 0.88, 0.94, 1], [3.5, 3.5], 40, 0.65);
+        drawCorridorWallSpan(-1, wz + 12, wz - 12);
+        drawCorridorWallSpan( 1, wz + 12, wz - 12);
         const side = i % 2 === 0 ? -1 : 1;
-        const lx = side * (CORRIDOR_HALF - 0.55);
-        draw3D(MESH.sphere, TEX.white, lx, 4.2, wz - 6, 0, 0, 0, 0.48, 0.64, 0.48, [themeSt.lampCol[0], themeSt.lampCol[1], themeSt.lampCol[2], 1], [1, 1], 8, 0, 1);
+        if (!getOpenWindowAt(side, wz - 6, 4.2)) {
+          const lx = side * (CORRIDOR_HALF - 0.55);
+          draw3D(MESH.sphere, TEX.white, lx, 4.2, wz - 6, 0, 0, 0, 0.48, 0.64, 0.48, [themeSt.lampCol[0], themeSt.lampCol[1], themeSt.lampCol[2], 1], [1, 1], 8, 0, 1);
+        }
       }
 
       // 2B. GRAND CIRCULAR GOTHIC BOSS COURTYARD (Battlements & 10 Towering Outer 3D Parallax Pillars OUTSIDE Camera Orbit!)
@@ -3126,12 +3283,19 @@
         }
       }
 
-      // 3. Overhead Viaduct Stone Arches (only in Run corridor)
+      // 3. SOLID HORIZONTAL OVERHEAD STONE PILLARS (Blocks climbing too high!)
       for (const a of arches) {
         if (a.z < camZ - 115 || a.z > camZ + 12) continue;
-        draw3D(MESH.box, wallTex, 0, 9.8, a.z, 0, 0, 0, CORRIDOR_HALF * 2 + 1, 1.9, 1.9, [0.72, 0.76, 0.82, 1], [2.5, 0.6], 28, 0.45);
+        const ay = a.y || 6.2, ah = a.h || 1.85, ad = a.depth || 2.1;
+        const yBot = ay - ah * 0.5;
+        // Main heavy horizontal stone cross-pillar spanning wall-to-wall
+        draw3D(MESH.box, wallTex, 0, ay, a.z, 0, 0, 0, CORRIDOR_HALF * 2 + 1.4, ah, ad, [0.78, 0.82, 0.88, 1], [2.8, 0.75], 34, 0.55);
+        // Upper viaduct masonry spandrel above the pillar so you cannot vault over it
+        draw3D(MESH.box, wallTex, 0, ay + ah * 0.5 + 3.2, a.z, 0, 0, 0, CORRIDOR_HALF * 2 + 1.2, 6.4, ad * 0.82, [0.56, 0.60, 0.68, 1], [2.8, 1.8], 24, 0.35);
+        // Crisp warm amber-iron underside warning trim so clearance height reads instantly!
+        draw3D(MESH.box, TEX.white, 0, yBot - 0.06, a.z, 0, 0, 0, CORRIDOR_HALF * 2 + 0.6, 0.16, ad + 0.08, [0.94, 0.62, 0.22, 0.9], [1, 1], 24, 0.5, 0.62);
         if (a.gear) {
-          draw3D(MESH.cyl, TEX.timber, a.lampSide * 2.2, 8.2, a.z - 2, Math.PI / 2, elapsed * 0.4 * a.lampSide, 0, 5.4, 0.5, 5.4, [0.78, 0.58, 0.24, 1], [2, 2], 48, 0.85);
+          draw3D(MESH.cyl, TEX.timber, a.lampSide * 2.2, ay + 2.4, a.z - 2, Math.PI / 2, elapsed * 0.4 * a.lampSide, 0, 5.0, 0.5, 5.0, [0.78, 0.58, 0.24, 1], [2, 2], 48, 0.85);
         }
       }
 
