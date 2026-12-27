@@ -452,11 +452,11 @@
             <h1 class="ink-h1">INK RUNNER 3D</h1>
             <p class="ink-sub">STORYBOOK BLITZ</p>
             <p class="ink-desc">
-              A fluid <strong>60 FPS stick-figure ninja</strong> sprinting and wall-chaining through dark, hyper-realistic 3D corridors before entering a <strong>180° orbiting 3D Boss Courtyard</strong> where the camera tracks you around the boss!
+              A fluid <strong>60 FPS stick-figure ninja</strong> sprinting and wall-chaining through dark, hyper-realistic 3D corridors before entering a <strong>360° orbiting 3D Boss Colosseum</strong> where the camera tracks you all the way around the boss!
             </p>
             <div class="tips-grid">
-              <div><strong>Wall-Chain:</strong> Jump to opposite wall to reset!</div>
-              <div><strong>Boss Orbit:</strong> Dash &amp; dodge in a 3D 180° arc</div>
+              <div><strong>Wall-Chain:</strong> Opposite wall resets! Avoid windows</div>
+              <div><strong>360° Boss Orbit:</strong> Dash &amp; circle all the way around</div>
               <div><strong>Auto-Fire:</strong> Ink Shurikens break Boss shield</div>
               <div><strong>Break Boss:</strong> Swoop in &amp; Hack-and-Slash!</div>
             </div>
@@ -805,16 +805,25 @@
     uniform float uSpecPow;
     uniform float uSpecStr;
     uniform float uUnlit;
+    uniform float uTime;
+    uniform float uBumpStr;
     uniform vec3 uPt1Pos;
     uniform vec3 uPt1Col;
     uniform vec3 uPt2Pos;
     uniform vec3 uPt2Col;
+    uniform vec3 uPt3Pos;
+    uniform vec3 uPt3Col;
     uniform vec3 uFlashPos;
     uniform vec3 uFlashCol;
+
+    vec3 acesFilm(vec3 x) {
+      return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    }
+
     void main() {
       vec4 tex = texture2D(uTex, vUV);
       vec4 base = tex * uColor;
-      if (base.a < 0.08) discard;
+      if (base.a < 0.05) discard;
 
       vec3 col;
       if (uUnlit > 0.5) {
@@ -824,48 +833,97 @@
         vec3 V = normalize(uCamPos - vWorldPos);
         vec3 L = normalize(uSunDir);
 
-        // Micro-wetness puddle sheen modulation from world coordinates for hyper-realistic dark surfaces
-        float puddle = smoothstep(0.35, 0.85, sin(vWorldPos.x * 0.9 + sin(vWorldPos.z * 0.35)) * cos(vWorldPos.z * 0.28));
-        float wetBoost = 1.0 + puddle * 1.15;
+        float isFloor = smoothstep(0.55, 0.85, N.y);
+        // Organic multi-octave rain puddles on wet floors
+        float pNoise = sin(vWorldPos.x * 0.55 + sin(vWorldPos.z * 0.27)) * cos(vWorldPos.z * 0.23 - cos(vWorldPos.x * 0.41));
+        float pNoise2 = sin(vWorldPos.x * 1.15 - vWorldPos.z * 0.72) * 0.35;
+        float puddle = isFloor * smoothstep(0.18, 0.68, pNoise + pNoise2);
+
+        // Real-time micro-bump normal perturbation from texture luminance gradients
+        float hC = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+        float ao = 1.0;
+        if (uBumpStr > 0.01) {
+          float eps = 0.0038;
+          float hX = dot(texture2D(uTex, vUV + vec2(eps, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
+          float hY = dot(texture2D(uTex, vUV + vec2(0.0, eps)).rgb, vec3(0.299, 0.587, 0.114));
+          vec3 upRef = abs(N.y) > 0.75 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+          vec3 T = normalize(cross(upRef, N));
+          vec3 B = cross(N, T);
+          float bAmt = uBumpStr * (1.0 - puddle * 0.82);
+          N = normalize(N + (T * (hC - hX) + B * (hC - hY)) * bAmt * 4.5);
+          // Crevice ambient occlusion darkens mortar lines & stone pits
+          ao = mix(0.58, 1.0, smoothstep(0.04, 0.34, hC));
+        }
+
+        // Animated subtle raindrop ripples inside puddles
+        if (puddle > 0.05) {
+          vec2 rp = fract(vWorldPos.xz * 0.42) - 0.5;
+          float rDist = length(rp);
+          float ripple = sin(rDist * 28.0 - uTime * 9.5) * exp(-rDist * 6.5) * puddle * 0.06;
+          N = normalize(N + vec3(rp.x * ripple, 0.0, rp.y * ripple));
+        }
+
+        // Ground-contact dampness & wall-base weathering AO
+        float wallDamp = (1.0 - isFloor) * smoothstep(2.4, 0.0, vWorldPos.y);
+        ao *= (1.0 - wallDamp * 0.34);
+
+        float wetBoost = 1.0 + puddle * 2.1 + wallDamp * 0.45;
+        float specPow = uSpecPow * (1.0 + puddle * 1.8);
 
         float hemi = N.y * 0.5 + 0.5;
-        vec3 ambient = mix(uAmbGround, uAmbSky, hemi);
+        vec3 ambient = mix(uAmbGround, uAmbSky, hemi) * ao;
 
         float diff = max(dot(N, L), 0.0);
-        float spec = pow(max(dot(N, normalize(L + V)), 0.0), uSpecPow * wetBoost) * uSpecStr * wetBoost;
+        float spec = pow(max(dot(N, normalize(L + V)), 0.0), specPow) * uSpecStr * wetBoost;
 
-        // Point light 1 (warm flickering streetlamp)
+        // Point light 1 (warm flickering torch)
         vec3 d1 = uPt1Pos - vWorldPos;
-        float att1 = 1.0 / (1.0 + 0.036 * dot(d1, d1));
+        float att1 = 1.0 / (1.0 + 0.026 * dot(d1, d1));
         vec3 L1 = normalize(d1);
         float diff1 = max(dot(N, L1), 0.0) * att1;
-        float sp1 = pow(max(dot(N, normalize(L1 + V)), 0.0), max(16.0, uSpecPow * 0.8)) * uSpecStr * 1.8 * wetBoost * att1;
+        float sp1 = pow(max(dot(N, normalize(L1 + V)), 0.0), max(18.0, specPow * 0.78)) * uSpecStr * 2.1 * wetBoost * att1;
 
         // Point light 2
         vec3 d2 = uPt2Pos - vWorldPos;
-        float att2 = 1.0 / (1.0 + 0.032 * dot(d2, d2));
+        float att2 = 1.0 / (1.0 + 0.026 * dot(d2, d2));
         vec3 L2 = normalize(d2);
         float diff2 = max(dot(N, L2), 0.0) * att2;
-        float sp2 = pow(max(dot(N, normalize(L2 + V)), 0.0), max(16.0, uSpecPow * 0.8)) * uSpecStr * 1.8 * wetBoost * att2;
+        float sp2 = pow(max(dot(N, normalize(L2 + V)), 0.0), max(18.0, specPow * 0.78)) * uSpecStr * 2.1 * wetBoost * att2;
 
-        // Combat ink-slash / lightning flash dynamic point light
+        // Point light 3 (third torch / boss rim lantern)
+        vec3 d3 = uPt3Pos - vWorldPos;
+        float att3 = 1.0 / (1.0 + 0.028 * dot(d3, d3));
+        vec3 L3 = normalize(d3);
+        float diff3 = max(dot(N, L3), 0.0) * att3;
+        float sp3 = pow(max(dot(N, normalize(L3 + V)), 0.0), max(18.0, specPow * 0.78)) * uSpecStr * 1.9 * wetBoost * att3;
+
+        // Dynamic combat slash / lightning point light
         vec3 df = uFlashPos - vWorldPos;
-        float attF = 1.0 / (1.0 + 0.05 * dot(df, df));
+        float attF = 1.0 / (1.0 + 0.045 * dot(df, df));
         float diffF = max(dot(N, normalize(df)), 0.0) * attF;
 
-        // Cold wet fresnel rim along dark stonework edges
-        float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2) * 0.24 * uSpecStr;
+        // Physical Fresnel wet-stone & puddle sky mirror reflection
+        float ndv = max(dot(N, V), 0.0);
+        float fres = pow(1.0 - ndv, 3.6);
+        vec3 skyRefl = mix(uFogColor * 1.1, uAmbSky * 1.55 + uSunColor * 0.38, smoothstep(0.0, 1.0, fres));
 
-        col = base.rgb * (ambient + uSunColor * diff + uPt1Col * diff1 + uPt2Col * diff2 + uFlashCol * diffF)
-            + (uSunColor * spec + uPt1Col * sp1 + uPt2Col * sp2 + uAmbSky * fres);
+        vec3 albedo = base.rgb * mix(1.0, 0.56, puddle) * ao;
+        col = albedo * (ambient + uSunColor * diff + uPt1Col * diff1 + uPt2Col * diff2 + uPt3Col * diff3 + uFlashCol * diffF)
+            + (uSunColor * spec + uPt1Col * sp1 + uPt2Col * sp2 + uPt3Col * sp3)
+            + skyRefl * (fres * (0.22 * uSpecStr + puddle * 0.72));
 
-        // Subtle dark filmic contrast curve
-        col = pow(max(col, vec3(0.0)), vec3(1.08));
+        // Filmic ACES tonemapping for realistic dark contrast & bright wet torch glints
+        col = acesFilm(col * 1.18);
       }
 
-      float dist = length(uCamPos - vWorldPos);
-      float fog = 1.0 - exp(-pow(dist * uFogDensity, 1.55));
-      col = mix(col, uFogColor, clamp(fog, 0.0, 0.96));
+      if (uFogDensity > 0.0001) {
+        float dist = length(uCamPos - vWorldPos);
+        // Volumetric height-based mist: thicker damp fog hugging cobblestones, clearer night sky above
+        float heightMist = exp(-max(0.0, vWorldPos.y + 0.5) * 0.14);
+        float effFog = uFogDensity * (0.78 + 0.42 * heightMist);
+        float fog = 1.0 - exp(-pow(dist * effFog, 1.48));
+        col = mix(col, uFogColor, clamp(fog, 0.0, 0.94));
+      }
       gl_FragColor = vec4(col, base.a);
     }
   `;
@@ -903,10 +961,14 @@
       uSpecPow: gl.getUniformLocation(prog, 'uSpecPow'),
       uSpecStr: gl.getUniformLocation(prog, 'uSpecStr'),
       uUnlit: gl.getUniformLocation(prog, 'uUnlit'),
+      uTime: gl.getUniformLocation(prog, 'uTime'),
+      uBumpStr: gl.getUniformLocation(prog, 'uBumpStr'),
       uPt1Pos: gl.getUniformLocation(prog, 'uPt1Pos'),
       uPt1Col: gl.getUniformLocation(prog, 'uPt1Col'),
       uPt2Pos: gl.getUniformLocation(prog, 'uPt2Pos'),
       uPt2Col: gl.getUniformLocation(prog, 'uPt2Col'),
+      uPt3Pos: gl.getUniformLocation(prog, 'uPt3Pos'),
+      uPt3Col: gl.getUniformLocation(prog, 'uPt3Col'),
       uFlashPos: gl.getUniformLocation(prog, 'uFlashPos'),
       uFlashCol: gl.getUniformLocation(prog, 'uFlashCol'),
     };
@@ -954,7 +1016,7 @@
     }
     return createMesh(v, idx);
   }
-  function makeCylMesh(segs = 12) {
+  function makeCylMesh(segs = 18) {
     const v = [], idx = [];
     for (let i = 0; i <= segs; i++) {
       const a = (i / segs) * Math.PI * 2, cx = Math.cos(a), cz = Math.sin(a);
@@ -972,7 +1034,7 @@
       -0.5,  0.5, 0, 0, 0, 1, 0, 0,
     ], [0, 1, 2, 0, 2, 3]);
   }
-  function makeDiskMesh(segs = 16) {
+  function makeDiskMesh(segs = 20) {
     const v = [0, 0, 0, 0, 1, 0, 0.5, 0.5], idx = [];
     for (let i = 0; i <= segs; i++) {
       const a = (i / segs) * Math.PI * 2, cx = Math.cos(a) * 0.5, cz = Math.sin(a) * 0.5;
@@ -985,13 +1047,13 @@
   const MESH = gl ? {
     box: makeBoxMesh(),
     sphere: makeSphereMesh(14, 10),
-    cyl: makeCylMesh(12),
+    cyl: makeCylMesh(20),
     quad: makeQuadMesh(),
-    disk: makeDiskMesh(16),
+    disk: makeDiskMesh(20),
   } : null;
 
   // =========================================================================
-  // HYPER-REALISTIC DARK 512x512 ENVIRONMENT TEXTURES
+  // HYPER-REALISTIC DARK 512x512 ENVIRONMENT TEXTURES + 360° MOONLIT SKY DOME
   // =========================================================================
   function uploadTex(canvasEl, repeat = true) {
     const t = gl.createTexture();
@@ -1018,122 +1080,271 @@
     }
     const white = mk(16, 16, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); });
 
-    // Dark Rain-Soaked European Cobblestones (512x512)
+    // 1. Dark Rain-Soaked European Cobblestones (512x512 with deep mortar relief, granite variation & damp moss)
     const cobble = mk(512, 512, (g, w, h) => {
-      g.fillStyle = '#090c11'; g.fillRect(0, 0, w, h);
-      const rows = 12, cols = 9;
+      g.fillStyle = '#06080c'; g.fillRect(0, 0, w, h);
+      const rows = 14, cols = 10;
       const rw = w / cols, rh = h / rows;
       for (let r = 0; r < rows; r++) {
         const off = (r % 2) * (rw * 0.5);
         for (let c = -1; c <= cols; c++) {
-          const x = c * rw + off + 3, y = r * rh + 3;
-          const v = 34 + Math.floor(hRand(c, r, 1) * 32);
-          const warm = Math.floor(hRand(c, r, 2) * 10);
-          const gr = g.createLinearGradient(x, y, x, y + rh - 5);
-          gr.addColorStop(0, `rgb(${v + 24 + warm},${v + 26},${v + 34})`);
-          gr.addColorStop(0.55, `rgb(${v + warm},${v + 2},${v + 7})`);
-          gr.addColorStop(1, `rgb(${Math.max(8, v - 18)},${Math.max(9, v - 16)},${Math.max(12, v - 12)})`);
+          const jx = (hRand(c, r, 11) - 0.5) * 4;
+          const jy = (hRand(c, r, 12) - 0.5) * 3;
+          const x = c * rw + off + 3 + jx, y = r * rh + 3 + jy;
+          const sw = rw - 6.5, sh = rh - 6;
+          const v = 30 + Math.floor(hRand(c, r, 1) * 38);
+          const warm = Math.floor((hRand(c, r, 2) - 0.35) * 16);
+          const slate = Math.floor(hRand(c, r, 3) * 14);
+          const gr = g.createLinearGradient(x, y, x + sw * 0.3, y + sh);
+          gr.addColorStop(0, `rgb(${Math.max(12, v + 30 + warm)},${Math.max(14, v + 30 + slate * 0.4)},${Math.max(18, v + 38 + slate)})`);
+          gr.addColorStop(0.45, `rgb(${Math.max(10, v + warm)},${Math.max(12, v + 2)},${Math.max(15, v + 8 + slate * 0.5)})`);
+          gr.addColorStop(1, `rgb(${Math.max(6, v - 22)},${Math.max(7, v - 20)},${Math.max(9, v - 16)})`);
           g.fillStyle = gr;
           g.beginPath();
-          g.roundRect ? g.roundRect(x, y, rw - 5, rh - 5, 7) : g.rect(x, y, rw - 5, rh - 5);
+          g.roundRect ? g.roundRect(x, y, sw, sh, 8) : g.rect(x, y, sw, sh);
           g.fill();
-          // Wet top rim gleam
-          g.fillStyle = 'rgba(180, 210, 255, 0.14)';
-          g.fillRect(x + 4, y + 2, rw - 13, 2);
+          // Chiseled specular top ridge + dark undercut edge
+          g.fillStyle = 'rgba(205, 225, 255, 0.19)';
+          g.fillRect(x + 4, y + 2, sw - 9, 2);
+          g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 1.2;
+          g.stroke();
+          // Occasional hairline fracture across stone
+          if (hRand(c, r, 19) > 0.72) {
+            g.strokeStyle = 'rgba(4,6,9,0.55)'; g.lineWidth = 1;
+            g.beginPath(); g.moveTo(x + sw * 0.2, y + 3); g.lineTo(x + sw * 0.55, y + sh * 0.6); g.lineTo(x + sw * 0.75, y + sh - 2); g.stroke();
+          }
         }
       }
-      // Fine mineral speckle & dark damp moss
-      for (let i = 0; i < 9000; i++) {
+      // Fine basalt mineral grain & dark rain-soaked moss tufts in seams
+      for (let i = 0; i < 12000; i++) {
         const x = hRand(i, 1, 3) * w, y = hRand(i, 2, 4) * h;
-        g.fillStyle = hRand(i, 3, 5) > 0.55 ? 'rgba(220,235,255,0.08)' : 'rgba(0,0,0,0.28)';
+        g.fillStyle = hRand(i, 3, 5) > 0.58 ? 'rgba(235,245,255,0.09)' : 'rgba(0,0,0,0.34)';
         g.fillRect(x, y, 2, 2);
       }
-      for (let i = 0; i < 28; i++) {
-        g.fillStyle = 'rgba(28, 52, 24, 0.34)';
-        g.beginPath(); g.arc(hRand(i, 4, 1) * w, hRand(i, 5, 2) * h, 12 + hRand(i, 6, 3) * 18, 0, Math.PI * 2); g.fill();
+      for (let i = 0; i < 42; i++) {
+        g.fillStyle = 'rgba(22, 48, 22, 0.36)';
+        g.beginPath(); g.arc(hRand(i, 4, 1) * w, hRand(i, 5, 2) * h, 8 + hRand(i, 6, 3) * 16, 0, Math.PI * 2); g.fill();
       }
     });
 
-    // Dark Mossy Castle Ashlar Masonry Wall (512x512)
+    // 2. Dark Weathered Medieval Ashlar Stone Masonry (512x512 with chiseled bevels, cracks, soot & rain moss)
     const castleWall = mk(512, 512, (g, w, h) => {
-      g.fillStyle = '#0a0c10'; g.fillRect(0, 0, w, h);
-      const rows = 12, rh = h / rows;
+      g.fillStyle = '#07090d'; g.fillRect(0, 0, w, h);
+      const rows = 14, rh = h / rows;
       for (let r = 0; r < rows; r++) {
-        let x = (r % 2) * -36, idx = 0;
+        let x = (r % 2) * -42, idx = 0;
         while (x < w) {
-          const bw = 62 + Math.floor(hRand(idx, r, 7) * 52);
-          const v = 38 + Math.floor(hRand(idx, r, 2) * 32);
-          const warm = Math.floor(hRand(idx, r, 9) * 12);
+          const bw = 54 + Math.floor(hRand(idx, r, 7) * 58);
+          const v = 34 + Math.floor(hRand(idx, r, 2) * 36);
+          const warm = Math.floor(hRand(idx, r, 9) * 14);
           const gr = g.createLinearGradient(x, r * rh, x, (r + 1) * rh);
-          gr.addColorStop(0, `rgb(${v + warm + 12},${v + warm * 0.7 + 10},${v + 12})`);
-          gr.addColorStop(0.7, `rgb(${v + warm * 0.4},${v},${v + 3})`);
-          gr.addColorStop(1, `rgb(${v - 18},${v - 18},${v - 16})`);
+          gr.addColorStop(0, `rgb(${v + warm + 18},${v + warm * 0.7 + 15},${v + 18})`);
+          gr.addColorStop(0.2, `rgb(${v + warm + 6},${v + warm * 0.5 + 4},${v + 7})`);
+          gr.addColorStop(0.78, `rgb(${v + warm * 0.3 - 4},${v - 4},${v - 1})`);
+          gr.addColorStop(1, `rgb(${Math.max(8, v - 22)},${Math.max(8, v - 22)},${Math.max(10, v - 18)})`);
           g.fillStyle = gr;
           g.fillRect(x + 2, r * rh + 2, bw - 4, rh - 4);
+          // Beveled chiseled top/left edge highlight & bottom/right deep shadow
+          g.fillStyle = 'rgba(225, 232, 245, 0.11)';
+          g.fillRect(x + 3, r * rh + 3, bw - 6, 2);
+          g.fillStyle = 'rgba(0, 0, 0, 0.35)';
+          g.fillRect(x + 2, (r + 1) * rh - 4, bw - 4, 2);
+          if (hRand(idx, r, 21) > 0.78) {
+            g.strokeStyle = 'rgba(4,5,8,0.52)'; g.lineWidth = 1.1;
+            g.beginPath(); g.moveTo(x + bw * 0.35, r * rh + 2); g.lineTo(x + bw * 0.48, r * rh + rh * 0.55); g.lineTo(x + bw * 0.42, (r + 1) * rh - 2); g.stroke();
+          }
           x += bw; idx++;
         }
       }
-      // Heavy rain grime & vertical moisture streaks
-      for (let i = 0; i < 55; i++) {
-        const sx = hRand(i, 1, 8) * w, sy = hRand(i, 2, 8) * h, sh = 50 + hRand(i, 3, 8) * 160;
+      // Heavy rain runoff streaks, soot stains & creeping dark moss
+      for (let i = 0; i < 72; i++) {
+        const sx = hRand(i, 1, 8) * w, sy = hRand(i, 2, 8) * h, sh = 55 + hRand(i, 3, 8) * 185;
         const sg = g.createLinearGradient(0, sy, 0, sy + sh);
-        sg.addColorStop(0, i % 4 === 0 ? 'rgba(26, 52, 22, 0.36)' : 'rgba(4, 6, 10, 0.48)');
+        sg.addColorStop(0, i % 3 === 0 ? 'rgba(22, 48, 20, 0.40)' : 'rgba(3, 5, 9, 0.54)');
         sg.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = sg; g.fillRect(sx, sy, 5 + hRand(i, 4, 8) * 10, sh);
+        g.fillStyle = sg; g.fillRect(sx, sy, 4 + hRand(i, 4, 8) * 12, sh);
       }
-      for (let i = 0; i < 8500; i++) {
-        g.fillStyle = hRand(i, 5, 1) > 0.55 ? 'rgba(255,250,240,0.06)' : 'rgba(0,0,0,0.24)';
+      for (let i = 0; i < 11000; i++) {
+        g.fillStyle = hRand(i, 5, 1) > 0.56 ? 'rgba(255,250,240,0.07)' : 'rgba(0,0,0,0.28)';
         g.fillRect(hRand(i, 1, 4) * w, hRand(i, 2, 5) * h, 2, 2);
       }
     });
 
-    // Dark Aged Gothic Clocktower Timber & Tarnished Brass (512x512)
+    // 3. Dark Aged Gothic Clocktower Timber & Riveted Tarnished Brass (512x512)
     const timber = mk(512, 512, (g, w, h) => {
-      g.fillStyle = '#1b1109'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#150c06'; g.fillRect(0, 0, w, h);
       for (let p = 0; p < 8; p++) {
-        const y = p * (h / 8), sh = (hRand(p, 1, 3) - 0.5) * 20;
-        g.fillStyle = `rgb(${54 + sh},${34 + sh * 0.7},${20 + sh * 0.5})`;
+        const y = p * (h / 8), sh = (hRand(p, 1, 3) - 0.5) * 22;
+        const gr = g.createLinearGradient(0, y, 0, y + h / 8);
+        gr.addColorStop(0, `rgb(${64 + sh},${42 + sh * 0.7},${24 + sh * 0.5})`);
+        gr.addColorStop(0.5, `rgb(${48 + sh},${30 + sh * 0.7},${17 + sh * 0.5})`);
+        gr.addColorStop(1, `rgb(${28 + sh * 0.5},${17 + sh * 0.4},${9 + sh * 0.3})`);
+        g.fillStyle = gr;
         g.fillRect(0, y + 2, w, h / 8 - 3);
-        for (let i = 0; i < 28; i++) {
-          g.fillStyle = i % 2 === 0 ? 'rgba(255,205,150,0.05)' : 'rgba(10,5,2,0.32)';
-          g.fillRect(0, y + hRand(i, p, 2) * (h / 8), w, 2);
+        for (let i = 0; i < 42; i++) {
+          g.fillStyle = i % 2 === 0 ? 'rgba(255,205,150,0.06)' : 'rgba(8,4,2,0.38)';
+          g.fillRect(0, y + hRand(i, p, 2) * (h / 8), w, 1.5);
         }
-        g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(0, y, w, 3);
+        g.fillStyle = 'rgba(0,0,0,0.78)'; g.fillRect(0, y, w, 3);
       }
-      g.fillStyle = '#6e5022'; g.fillRect(0, 246, w, 20);
+      g.fillStyle = '#5c421b'; g.fillRect(0, 244, w, 24);
+      g.fillStyle = 'rgba(255,220,140,0.18)'; g.fillRect(0, 245, w, 3);
       for (let bx = 24; bx < w; bx += 48) {
+        g.fillStyle = '#181006'; g.beginPath(); g.arc(bx + 1, 258, 6, 0, Math.PI * 2); g.fill();
         g.fillStyle = '#cfa34e'; g.beginPath(); g.arc(bx, 256, 5, 0, Math.PI * 2); g.fill();
       }
     });
 
-    // Dark Wet Brutalist Concrete & Riveted Steel (512x512)
+    // 4. Dark Wet Brutalist Concrete & Riveted Steel (512x512)
     const concrete = mk(512, 512, (g, w, h) => {
-      g.fillStyle = '#202631'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#1c222d'; g.fillRect(0, 0, w, h);
       for (let r = 0; r < 4; r++) {
         const y = r * 128;
-        g.fillStyle = 'rgba(0,0,0,0.58)'; g.fillRect(0, y, w, 3);
-        g.fillStyle = 'rgba(190,220,255,0.11)'; g.fillRect(0, y + 3, w, 2);
+        g.fillStyle = 'rgba(0,0,0,0.65)'; g.fillRect(0, y, w, 3);
+        g.fillStyle = 'rgba(200,228,255,0.14)'; g.fillRect(0, y + 3, w, 2);
         for (let c = 0; c < 4; c++) {
           const x = c * 128;
-          g.fillStyle = 'rgba(0,0,0,0.38)'; g.fillRect(x, y, 3, 128);
-          g.fillStyle = 'rgba(5,8,12,0.7)';
-          g.beginPath(); g.arc(x + 26, y + 64, 5, 0, Math.PI * 2); g.fill();
-          g.beginPath(); g.arc(x + 102, y + 64, 5, 0, Math.PI * 2); g.fill();
+          g.fillStyle = 'rgba(0,0,0,0.44)'; g.fillRect(x, y, 3, 128);
+          g.fillStyle = 'rgba(4,7,11,0.78)';
+          g.beginPath(); g.arc(x + 26, y + 64, 5.5, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(x + 102, y + 64, 5.5, 0, Math.PI * 2); g.fill();
         }
       }
-      for (let i = 0; i < 42; i++) {
-        const sx = hRand(i, 7, 1) * w, sh = 70 + hRand(i, 8, 2) * 200;
+      for (let i = 0; i < 56; i++) {
+        const sx = hRand(i, 7, 1) * w, sh = 70 + hRand(i, 8, 2) * 210;
         const sg = g.createLinearGradient(0, 0, 0, sh);
-        sg.addColorStop(0, 'rgba(4,8,14,0.48)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = sg; g.fillRect(sx, hRand(i, 9, 3) * 300, 6, sh);
+        sg.addColorStop(0, 'rgba(4,8,14,0.54)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = sg; g.fillRect(sx, hRand(i, 9, 3) * 300, 7, sh);
       }
-      for (let i = 0; i < 8500; i++) {
-        g.fillStyle = hRand(i, 1, 6) > 0.55 ? 'rgba(220,235,255,0.06)' : 'rgba(0,0,0,0.26)';
+      for (let i = 0; i < 11000; i++) {
+        g.fillStyle = hRand(i, 1, 6) > 0.55 ? 'rgba(220,235,255,0.07)' : 'rgba(0,0,0,0.3)';
         g.fillRect(hRand(i, 2, 6) * w, hRand(i, 3, 6) * h, 2, 2);
       }
     });
 
-    return { white, cobble, castleWall, timber, concrete };
+    // 5. Hammered Dark Wrought Iron (256x256 for Gothic window frames, torch sconces, portcullis & beam trim)
+    const iron = mk(256, 256, (g, w, h) => {
+      g.fillStyle = '#181d26'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 3200; i++) {
+        const x = hRand(i, 2, 9) * w, y = hRand(i, 3, 9) * h;
+        g.fillStyle = hRand(i, 4, 9) > 0.5 ? 'rgba(155,180,210,0.09)' : 'rgba(0,0,0,0.34)';
+        g.fillRect(x, y, 3, 2);
+      }
+      for (let y = 32; y < h; y += 64) {
+        g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, y, w, 3);
+        g.fillStyle = 'rgba(180,205,235,0.12)'; g.fillRect(0, y + 3, w, 2);
+        for (let x = 24; x < w; x += 48) {
+          g.fillStyle = '#090c10'; g.beginPath(); g.arc(x + 1, y + 18, 4.5, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#475569'; g.beginPath(); g.arc(x, y + 17, 3.5, 0, Math.PI * 2); g.fill();
+        }
+      }
+    });
+
+    // 6. Volumetric Warm Torch Halo Glow (64x64 non-repeating radial bloom)
+    const torchGlow = mk(64, 64, (g, w, h) => {
+      const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+      gr.addColorStop(0.0, 'rgba(255, 245, 200, 0.95)');
+      gr.addColorStop(0.24, 'rgba(255, 165, 60, 0.65)');
+      gr.addColorStop(0.58, 'rgba(235, 95, 20, 0.20)');
+      gr.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }, false);
+
+    // 7. 360-Degree Moonlit Stormy Gothic Skyline Dome (1024x512 seamless horizontal wrap!)
+    const nightSky = mk(1024, 512, (g, w, h) => {
+      // Deep atmospheric midnight gradient
+      const bg = g.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0.00, '#040711');
+      bg.addColorStop(0.32, '#0a1224');
+      bg.addColorStop(0.58, '#17253e');
+      bg.addColorStop(0.76, '#23344f');
+      bg.addColorStop(1.00, '#080c14');
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
+
+      // Crisp scattered high-altitude stars peeking between storm clouds
+      for (let i = 0; i < 160; i++) {
+        const sx = hRand(i, 1, 7) * w, sy = hRand(i, 2, 7) * h * 0.45;
+        const a = 0.2 + hRand(i, 3, 7) * 0.6;
+        g.fillStyle = `rgba(215, 232, 255, ${a})`;
+        g.fillRect(sx, sy, 1.6, 1.6);
+      }
+
+      // Luminous Full Moon with misty volumetric lunar corona (visible across the 360° Boss Colosseum & windows!)
+      const mx = w * 0.26, my = h * 0.30;
+      const halo = g.createRadialGradient(mx, my, 12, mx, my, 175);
+      halo.addColorStop(0.0, 'rgba(245, 250, 255, 0.98)');
+      halo.addColorStop(0.14, 'rgba(205, 226, 255, 0.55)');
+      halo.addColorStop(0.42, 'rgba(110, 150, 210, 0.18)');
+      halo.addColorStop(1.0, 'rgba(20, 35, 65, 0.0)');
+      g.fillStyle = halo; g.beginPath(); g.arc(mx, my, 175, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#f1f5f9'; g.beginPath(); g.arc(mx, my, 24, 0, Math.PI * 2); g.fill();
+      // Subtle lunar maria craters
+      g.fillStyle = 'rgba(148, 163, 184, 0.35)';
+      g.beginPath(); g.arc(mx - 6, my - 4, 7, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(mx + 8, my + 5, 5, 0, Math.PI * 2); g.fill();
+
+      // Layered dramatic storm clouds (seamless horizontal wrapping)
+      for (let i = 0; i < 48; i++) {
+        const cx = hRand(i, 4, 2) * w;
+        const cy = h * 0.16 + hRand(i, 5, 2) * h * 0.46;
+        const rx = 65 + hRand(i, 6, 2) * 135;
+        const ry = 18 + hRand(i, 7, 2) * 38;
+        const nearMoon = Math.abs(cx - mx) < 220;
+        const col = nearMoon ? 'rgba(130, 165, 210, 0.16)' : (i % 2 === 0 ? 'rgba(18, 28, 48, 0.58)' : 'rgba(42, 62, 92, 0.28)');
+        for (const wrapX of [-w, 0, w]) {
+          const cg = g.createRadialGradient(cx + wrapX, cy, 4, cx + wrapX, cy, rx);
+          cg.addColorStop(0, col);
+          cg.addColorStop(1, 'rgba(0,0,0,0)');
+          g.save();
+          g.translate(cx + wrapX, cy);
+          g.scale(1, ry / rx);
+          g.fillStyle = cg;
+          g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill();
+          g.restore();
+        }
+      }
+
+      // Distant Craggy Mountain Ridge & Dark Gothic Cathedral Spires Silhouette along horizon!
+      g.fillStyle = '#090e19';
+      g.beginPath();
+      g.moveTo(0, h);
+      for (let x = 0; x <= w; x += 16) {
+        const y = h * 0.72 - Math.sin(x * 0.01227) * 26 - Math.sin(x * 0.0368) * 14 - Math.cos(x * 0.0736) * 8;
+        g.lineTo(x, y);
+      }
+      g.lineTo(w, h); g.closePath(); g.fill();
+
+      // Distant Gothic Spires & Ruined Belltowers poking into the moonlit mist
+      g.fillStyle = '#060a13';
+      for (let i = 0; i < 14; i++) {
+        const sx = (i + 0.35 + hRand(i, 9, 4) * 0.45) * (w / 14);
+        const bw = 18 + hRand(i, 1, 5) * 26;
+        const bh = 54 + hRand(i, 2, 5) * 92;
+        const baseY = h * 0.76;
+        g.fillRect(sx - bw * 0.5, baseY - bh * 0.65, bw, bh * 0.65 + 120);
+        // Pointed Gothic spire roof
+        g.beginPath();
+        g.moveTo(sx - bw * 0.56, baseY - bh * 0.65);
+        g.lineTo(sx, baseY - bh);
+        g.lineTo(sx + bw * 0.56, baseY - bh * 0.65);
+        g.closePath(); g.fill();
+        // Tiny warm glowing distant cathedral window slit!
+        if (i % 2 === 0) {
+          g.fillStyle = 'rgba(251, 191, 36, 0.55)';
+          g.fillRect(sx - 2, baseY - bh * 0.48, 4, 11);
+          g.fillStyle = '#060a13';
+        }
+      }
+
+      // Low horizon mist veil softening the distant skyline into the dark night
+      const mist = g.createLinearGradient(0, h * 0.58, 0, h * 0.88);
+      mist.addColorStop(0.0, 'rgba(30, 48, 76, 0.0)');
+      mist.addColorStop(0.55, 'rgba(28, 44, 70, 0.42)');
+      mist.addColorStop(1.0, 'rgba(8, 12, 20, 0.95)');
+      g.fillStyle = mist; g.fillRect(0, h * 0.58, w, h * 0.32);
+    }, true);
+
+    return { white, cobble, castleWall, timber, concrete, iron, torchGlow, nightSky };
   }
 
   const TEX = gl ? buildHyperRealisticTextures() : null;
@@ -1737,7 +1948,7 @@
   // WEBGL DRAW HELPER
   // =========================================================================
   const tmpModel = M4.create();
-  function draw3D(mesh, tex, tx, ty, tz, rx, ry, rz, sx, sy, sz, color = [1,1,1,1], uvScale = [1,1], specPow = 36, specStr = 0.55, unlit = 0) {
+  function draw3D(mesh, tex, tx, ty, tz, rx, ry, rz, sx, sy, sz, color = [1,1,1,1], uvScale = [1,1], specPow = 36, specStr = 0.55, unlit = 0, bumpStr = 1.25) {
     M4.trs(tmpModel, tx, ty, tz, rx, ry, rz, sx, sy, sz);
     gl.uniformMatrix4fv(loc.uModel, false, tmpModel);
     gl.uniform2f(loc.uUVScale, uvScale[0], uvScale[1]);
@@ -1745,6 +1956,7 @@
     gl.uniform1f(loc.uSpecPow, specPow);
     gl.uniform1f(loc.uSpecStr, specStr);
     gl.uniform1f(loc.uUnlit, unlit);
+    gl.uniform1f(loc.uBumpStr, (unlit > 0.5 || !TEX || tex === TEX.white) ? 0.0 : bumpStr);
 
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -1768,7 +1980,11 @@
   const CORRIDOR_HALF = 4.6;
   const ARENA_HALF = 16.5;
   const BOSS_ORBIT_R = 9.2;
-  const BOSS_ARC_MAX = Math.PI * 0.48; // ~173-degree half-circle arc around the boss!
+  function angleDiff(a, b) {
+    let d = (a - b + Math.PI) % (Math.PI * 2);
+    if (d < 0) d += Math.PI * 2;
+    return d - Math.PI;
+  }
   const STAGES = [
     {
       id: 0, name: 'STAGE 1', bossName: 'HUMPTY THE SHATTERED KING', bossType: 'boss_humpty', length: 175,
@@ -2052,17 +2268,17 @@
     const minionType = boss.type === 'boss_humpty' ? 'card'
       : boss.type === 'boss_pinocchio' ? 'gingerbread'
       : (Math.random() < 0.5 ? 'gingerbread' : 'card');
-    const centerAng = player ? Math.max(-0.9, Math.min(0.9, player.orbitAngle)) : 0;
+    const centerAng = player ? player.orbitAngle : 0;
     const dir = Math.random() < 0.5 ? 1 : -1;
-    for (const off of [-0.52, 0, 0.52]) {
-      const ang = Math.max(-BOSS_ARC_MAX + 0.12, Math.min(BOSS_ARC_MAX - 0.12, centerAng + off));
+    for (const off of [-0.55, 0, 0.55]) {
+      const ang = centerAng + off;
       const rad = 3.4;
       invaders.push({
         type: minionType,
         ang,
         rad,
         angVel: dir * 0.36,
-        radVel: 1.05, // Space-Invaders march radially outward toward the 180° arc!
+        radVel: 1.05, // Space-Invaders march radially outward around the full 360° circle!
         x: Math.sin(ang) * rad,
         y: 0,
         z: bossCenterZ + Math.cos(ang) * rad,
@@ -2358,7 +2574,7 @@
       ui.runControls.classList.add('hidden');
       ui.bossControls.classList.remove('hidden');
       ui.hudBar1Lbl.textContent = 'ROLL';
-      ui.phaseBanner.textContent = '3D ORBIT ARENA: DASH AROUND THE 180° ARC & BREAK BOSS!';
+      ui.phaseBanner.textContent = '360° BOSS COLOSSEUM: CIRCLE, DASH & BREAK THE BOSS!';
       ui.phaseBanner.style.opacity = '1';
       bannerTimer = 4.0;
     } else {
@@ -2491,7 +2707,7 @@
       const targetVz = player.furyActive > 0 ? -20.5 : -15.4;
       player.vz += (targetVz - player.vz) * Math.min(1, 5.5 * dt);
     } else {
-      // 180° HALF-CIRCLE ORBIT AROUND THE BOSS + FOLLOWING 3D CAMERA!
+      // FULL 360° CONTINUOUS CIRCLE ORBIT AROUND THE BOSS + FOLLOWING 3D CAMERA!
       const targetR = player.rushMeleeTimer > 0 ? 3.4 : BOSS_ORBIT_R;
       player.orbitR += (targetR - player.orbitR) * Math.min(1, 10 * dt);
       player.vz = 0;
@@ -2504,21 +2720,15 @@
                     - ((touchState.left  || keys['a'] || keys['arrowleft']) ? 1 : 0);
         if (steer !== 0) {
           player.facingDir = steer;
-          player.orbitVel += steer * 9.5 * dt;
-          player.orbitVel = Math.max(-1.62, Math.min(1.62, player.orbitVel));
+          player.orbitVel += steer * 9.8 * dt;
+          player.orbitVel = Math.max(-1.68, Math.min(1.68, player.orbitVel));
         } else {
           player.orbitVel -= player.orbitVel * Math.min(1, 15 * dt);
         }
       }
 
+      // Continuous unbounded orbit angle so full 360° laps never snap or glitch the camera!
       player.orbitAngle += player.orbitVel * dt;
-      if (player.orbitAngle < -BOSS_ARC_MAX) {
-        player.orbitAngle = -BOSS_ARC_MAX;
-        if (player.orbitVel < 0) player.orbitVel = 0;
-      } else if (player.orbitAngle > BOSS_ARC_MAX) {
-        player.orbitAngle = BOSS_ARC_MAX;
-        if (player.orbitVel > 0) player.orbitVel = 0;
-      }
 
       // Tangential screen-space velocity drives 60fps stick-figure lean, stride & scarf!
       player.vx = player.orbitVel * BOSS_ORBIT_R;
@@ -2752,13 +2962,12 @@
       if (maxDist > bestEndless) { bestEndless = maxDist; SafeStore.set('inkRunner3DBest', bestEndless); }
     }
 
-    // TRIGGER 180° HALF-CIRCLE 3D ORBITING BOSS COURTYARD!
+    // TRIGGER FULL 360° ORBITING 3D BOSS COLOSSEUM!
     if (boss && !bossTriggered && player.z <= bossArenaZ - 2.0) {
       bossTriggered = true;
       player.checkpointZ = bossArenaZ - 4.2;
       player.wallSide = 0; player.wallTimer = 0; player.heliActive = false;
-      const initAng = Math.atan2(player.x, Math.max(2.5, player.z - bossCenterZ));
-      player.orbitAngle = Math.max(-BOSS_ARC_MAX, Math.min(BOSS_ARC_MAX, initAng));
+      player.orbitAngle = Math.atan2(player.x, Math.max(2.5, player.z - bossCenterZ));
       player.orbitVel = 0;
       player.orbitR = Math.max(7.0, Math.min(13.0, Math.hypot(player.x, player.z - bossCenterZ)));
       camOrbitAngle = player.orbitAngle;
@@ -2767,7 +2976,7 @@
       ui.bossName.textContent = STAGES[currentStageIdx].bossName;
       syncControlDeck();
       spawnInvaderSquad();
-      addPopup2D(0, 3.6, boss.z, '3D ORBIT ARENA!', '#38bdf8');
+      addPopup2D(0, 3.6, boss.z, '360° BOSS COLOSSEUM!', '#38bdf8');
     }
 
     // Update Run-Phase Enemies (Stomp / Heli-Spin / Fury slices; otherwise weave & wall-chain past!)
@@ -2825,7 +3034,7 @@
     }
 
     // =========================================================================
-    // 180° ORBITING 3D BOSS COURTYARD: RADIAL INVADER SHOOTER <-> HACK & SLASH!
+    // FULL 360° ORBITING 3D BOSS COLOSSEUM: RADIAL SHOOTER <-> HACK & SLASH!
     // =========================================================================
     if (boss && !boss.dead && bossTriggered) {
       boss.animT += dt;
@@ -2833,7 +3042,7 @@
       if (boss.invuln > 0) boss.invuln -= dt;
 
       if (boss.phase === 'staggered') {
-        // STUNNED IN COURTYARD CENTER — CLOSE-UP 3D HACK & SLASH WINDOW!
+        // STUNNED IN COLOSSEUM CENTER — CLOSE-UP 3D HACK & SLASH WINDOW!
         boss.staggerTimer -= rawDt;
         boss.x += (0 - boss.x) * Math.min(1, dt * 4.5);
         boss.z += (bossCenterZ - boss.z) * Math.min(1, dt * 4.5);
@@ -2846,12 +3055,12 @@
           AudioFX.wind();
           shake = 0.4;
           addPopup2D(boss.x, 3.0, boss.z, 'INVADER WAVE!', '#38bdf8');
-          ui.phaseBanner.textContent = '3D ORBIT PHASE: DASH THE ARC, SHOOT & PARRY!';
+          ui.phaseBanner.textContent = '360° ORBIT PHASE: CIRCLE, DASH & PARRY!';
           ui.phaseBanner.style.opacity = '1';
           bannerTimer = 3.0;
         }
       } else {
-        // INVADER SHOOTER PHASE: Boss prowls the center of the circular courtyard!
+        // INVADER SHOOTER PHASE: Boss prowls the center of the circular colosseum!
         const targetBx = Math.sin(boss.animT * 0.85) * 1.9;
         const targetBz = bossCenterZ + Math.cos(boss.animT * 0.65) * 1.1;
         boss.x += (targetBx - boss.x) * Math.min(1, dt * 3.5);
@@ -2897,7 +3106,7 @@
           }
         }
 
-        // Telegraphed Radial Floor Danger Beams radiating outward from center -> ROLL around the arc!
+        // Telegraphed Radial Floor Danger Beams radiating outward from center -> ROLL around the circle!
         boss.laneTimer -= dt;
         if (boss.laneTimer <= 0) {
           boss.laneTimer = 3.8;
@@ -2916,7 +3125,7 @@
       }
     }
 
-    // Update Telegraphed Radial Floor Danger Beams
+    // Update Telegraphed Radial Floor Danger Beams (wrap-safe across full 360° laps!)
     for (let i = dangerLanes.length - 1; i >= 0; i--) {
       const dl = dangerLanes[i];
       if (!dl.blasted) {
@@ -2925,7 +3134,7 @@
           dl.blasted = true;
           AudioFX.wind();
           shake = 0.32;
-          if (bossTriggered && Math.abs(player.orbitAngle - dl.angle) < 0.20) {
+          if (bossTriggered && Math.abs(angleDiff(player.orbitAngle, dl.angle)) < 0.20) {
             damagePlayer('Caught in the boss radial beam! Use ROLL');
           }
         }
@@ -2935,7 +3144,7 @@
       }
     }
 
-    // Update Radial Space-Invader Storybook Minions
+    // Update Radial Space-Invader Storybook Minions (free 360° continuous orbit!)
     for (let i = invaders.length - 1; i >= 0; i--) {
       const m = invaders[i];
       if (m.dead) { invaders.splice(i, 1); continue; }
@@ -2943,11 +3152,6 @@
       if (m.flash > 0) m.flash -= dt;
       m.ang += m.angVel * dt;
       m.rad += m.radVel * dt;
-      if (Math.abs(m.ang) > BOSS_ARC_MAX - 0.1) {
-        m.ang = Math.sign(m.ang) * (BOSS_ARC_MAX - 0.1);
-        m.angVel = -m.angVel;
-        m.rad += 0.45;
-      }
       m.x = Math.sin(m.ang) * m.rad;
       m.z = bossCenterZ + Math.cos(m.ang) * m.rad;
       if (Math.hypot(m.x - player.x, m.z - player.z) < 1.55) {
@@ -3125,35 +3329,52 @@
 
       const shkX = shake > 0.01 ? (Math.random() - 0.5) * shake : 0;
       const shkY = shake > 0.01 ? (Math.random() - 0.5) * shake : 0;
-      M4.perspective(projMat, (camFov * Math.PI) / 180, W / H, 0.25, 145);
+      M4.perspective(projMat, (camFov * Math.PI) / 180, W / H, 0.25, 220);
       const upX = Math.sin(camRoll), upY = Math.cos(camRoll);
       M4.lookAt(viewMat, camX + shkX, camY + shkY, camZ, camLookX, camLookY, camLookZ, upX, upY, 0);
       M4.mul(vpMat, projMat, viewMat);
 
       gl.uniformMatrix4fv(loc.uVP, false, vpMat);
       gl.uniform3f(loc.uCamPos, camX, camY, camZ);
+      gl.uniform1f(loc.uTime, elapsed);
       gl.uniform3f(loc.uSunDir, themeSt.sunDir[0], themeSt.sunDir[1], themeSt.sunDir[2]);
       gl.uniform3f(loc.uSunColor, themeSt.sunCol[0] + skyB, themeSt.sunCol[1] + skyB, themeSt.sunCol[2] + skyB);
       gl.uniform3f(loc.uAmbSky, themeSt.ambSky[0], themeSt.ambSky[1], themeSt.ambSky[2]);
       gl.uniform3f(loc.uAmbGround, themeSt.ambGnd[0], themeSt.ambGnd[1], themeSt.ambGnd[2]);
       gl.uniform3f(loc.uFogColor, themeSt.fog[0] + skyB * 0.5, themeSt.fog[1] + skyB * 0.5, themeSt.fog[2] + skyB * 0.5);
-      gl.uniform1f(loc.uFogDensity, bossTriggered ? themeSt.fogDensity * 0.55 : themeSt.fogDensity);
 
-      // Flickering dark-alley / circular courtyard torchlights
-      const flick = 0.92 + Math.sin(elapsed * 19) * 0.08;
+      // 0. 360-DEGREE MOONLIT STORMY SKY DOME & DISTANT GOTHIC CATHEDRAL HORIZON!
+      gl.uniform1f(loc.uFogDensity, 0.0);
+      gl.depthMask(false);
+      const skyTint = currentStageIdx === 1
+        ? [1.05 + skyB, 0.88 + skyB, 0.72 + skyB, 1]
+        : [0.95 + skyB, 1.0 + skyB, 1.08 + skyB, 1];
+      draw3D(MESH.cyl, TEX.nightSky, camX, camY + 14, camZ, 0, elapsed * 0.006, 0, 260, 155, 260, skyTint, [1, 1], 4, 0, 1, 0);
+      gl.depthMask(true);
+
+      gl.uniform1f(loc.uFogDensity, bossTriggered ? themeSt.fogDensity * 0.52 : themeSt.fogDensity);
+
+      // 3 Dynamic Flickering Torchlights (Corridor or 360° Boss Colosseum!)
+      const flick1 = 0.90 + Math.sin(elapsed * 19.3) * 0.07 + Math.sin(elapsed * 37.1) * 0.03;
+      const flick2 = 0.91 + Math.sin(elapsed * 16.7 + 1.8) * 0.07 + Math.cos(elapsed * 31.4) * 0.03;
       if (bossTriggered) {
-        const a1 = camOrbitAngle - 0.9, a2 = camOrbitAngle + 0.9;
-        gl.uniform3f(loc.uPt1Pos, Math.sin(a1) * 12.6, 4.8, bossCenterZ + Math.cos(a1) * 12.6);
-        gl.uniform3f(loc.uPt1Col, themeSt.lampCol[0] * 2.1 * flick, themeSt.lampCol[1] * 2.1 * flick, themeSt.lampCol[2] * 2.1 * flick);
-        gl.uniform3f(loc.uPt2Pos, Math.sin(a2) * 12.6, 4.8, bossCenterZ + Math.cos(a2) * 12.6);
-        gl.uniform3f(loc.uPt2Col, themeSt.lampCol[0] * 2.1, themeSt.lampCol[1] * 2.1, themeSt.lampCol[2] * 2.1);
+        const a1 = camOrbitAngle - 0.85, a2 = camOrbitAngle + 0.85, a3 = camOrbitAngle + Math.PI;
+        gl.uniform3f(loc.uPt1Pos, Math.sin(a1) * 15.8, 5.2, bossCenterZ + Math.cos(a1) * 15.8);
+        gl.uniform3f(loc.uPt1Col, themeSt.lampCol[0] * 2.35 * flick1, themeSt.lampCol[1] * 2.35 * flick1, themeSt.lampCol[2] * 2.35 * flick1);
+        gl.uniform3f(loc.uPt2Pos, Math.sin(a2) * 15.8, 5.2, bossCenterZ + Math.cos(a2) * 15.8);
+        gl.uniform3f(loc.uPt2Col, themeSt.lampCol[0] * 2.35 * flick2, themeSt.lampCol[1] * 2.35 * flick2, themeSt.lampCol[2] * 2.35 * flick2);
+        gl.uniform3f(loc.uPt3Pos, Math.sin(a3) * 14.5, 5.8, bossCenterZ + Math.cos(a3) * 14.5);
+        gl.uniform3f(loc.uPt3Col, themeSt.lampCol[0] * 2.0 * flick1, themeSt.lampCol[1] * 2.0 * flick1, themeSt.lampCol[2] * 2.0 * flick1);
       } else {
-        const lampZ1 = Math.floor(camZ / 24) * 24 - 8;
+        const lampZ1 = Math.floor(camZ / 24) * 24 - 6;
         const lampZ2 = lampZ1 - 24;
-        gl.uniform3f(loc.uPt1Pos, -CORRIDOR_HALF + 0.85, 4.4, lampZ1);
-        gl.uniform3f(loc.uPt1Col, themeSt.lampCol[0] * 1.85 * flick, themeSt.lampCol[1] * 1.85 * flick, themeSt.lampCol[2] * 1.85 * flick);
-        gl.uniform3f(loc.uPt2Pos, CORRIDOR_HALF - 0.85, 4.4, lampZ2);
-        gl.uniform3f(loc.uPt2Col, themeSt.lampCol[0] * 1.85, themeSt.lampCol[1] * 1.85, themeSt.lampCol[2] * 1.85);
+        const lampZ3 = lampZ1 - 48;
+        gl.uniform3f(loc.uPt1Pos, -CORRIDOR_HALF + 0.95, 4.3, lampZ1);
+        gl.uniform3f(loc.uPt1Col, themeSt.lampCol[0] * 2.05 * flick1, themeSt.lampCol[1] * 2.05 * flick1, themeSt.lampCol[2] * 2.05 * flick1);
+        gl.uniform3f(loc.uPt2Pos, CORRIDOR_HALF - 0.95, 4.3, lampZ2);
+        gl.uniform3f(loc.uPt2Col, themeSt.lampCol[0] * 2.05 * flick2, themeSt.lampCol[1] * 2.05 * flick2, themeSt.lampCol[2] * 2.05 * flick2);
+        gl.uniform3f(loc.uPt3Pos, -CORRIDOR_HALF + 0.95, 4.3, lampZ3);
+        gl.uniform3f(loc.uPt3Col, themeSt.lampCol[0] * 1.9 * flick1, themeSt.lampCol[1] * 1.9 * flick1, themeSt.lampCol[2] * 1.9 * flick1);
       }
 
       const fxP = player ? player.x : 0, fyP = player ? player.y + 1.5 : 2, fzP = player ? player.z - 2 : camZ - 8;
@@ -3162,45 +3383,43 @@
 
       const floorTex = TEX[themeSt.floorTex] || TEX.cobble;
       const wallTex = TEX[themeSt.wallTex] || TEX.castleWall;
+      const ironTex = TEX.iron || wallTex;
+      const glowYaw = bossTriggered ? camOrbitAngle : 0;
 
-      // 1. Dark Wet 3D Floors & 180° Half-Circle Boss Orbit Rune Track!
+      // 1. Dark Wet Photorealistic 3D Floors, Stone Curbs & FULL 360° Boss Orbit Rune Track!
       for (const s of segments) {
-        if (!s.isArena && (s.zStart < camZ - 125 || s.zEnd > camZ + 32)) continue;
+        if (!s.isArena && (s.zStart < camZ - 125 || s.zEnd > camZ + 38)) continue;
         if (s.isArena && !bossTriggered && s.zStart < camZ - 125) continue;
         const len = s.zStart - s.zEnd, midZ = (s.zStart + s.zEnd) * 0.5;
         const w = s.xMax - s.xMin, midX = (s.xMin + s.xMax) * 0.5;
-        draw3D(MESH.box, floorTex, midX, s.y - 0.6, midZ, 0, 0, 0, w, 1.2, len, [0.92, 0.94, 0.98, 1], [w * 0.42, len * 0.34], 54, 0.88);
-        if (s.checkpoint && !s.isArena) {
-          draw3D(MESH.box, TEX.white, midX, s.y + 0.03, s.zStart - 1.5, 0, 0, 0, w * 0.92, 0.07, 0.35, [0.22, 0.75, 0.98, 0.85], [1, 1], 8, 0, 1);
-        }
-        if (s.isArena) {
-          // Inner glowing golden Boss Ritual Ring around Courtyard Center
-          draw3D(MESH.cyl, TEX.white, 0, 0.04, bossCenterZ, 0, elapsed * 0.45, 0, 4.6, 0.05, 4.6, [0.96, 0.62, 0.2, 0.44], [1, 1], 8, 0, 1);
-          // 180° Half-Circle Orbit Track glowing on the wet cobblestones at radius BOSS_ORBIT_R!
-          const arcSteps = 16;
-          for (let k = 0; k <= arcSteps; k++) {
-            const ang = -BOSS_ARC_MAX + (k / arcSteps) * (BOSS_ARC_MAX * 2);
+        draw3D(MESH.box, floorTex, midX, s.y - 0.6, midZ, 0, 0, 0, w, 1.2, len, [0.94, 0.96, 1.0, 1], [w * 0.44, len * 0.36], 62, 1.05, 0, 1.45);
+        if (!s.isArena) {
+          // Chiseled wet stone street curbs flanking the corridor floor!
+          draw3D(MESH.box, wallTex, s.xMin + 0.24, s.y + 0.08, midZ, 0, 0, 0, 0.48, 0.22, len, [0.74, 0.78, 0.84, 1], [len * 0.22, 0.3], 42, 0.75, 0, 1.2);
+          draw3D(MESH.box, wallTex, s.xMax - 0.24, s.y + 0.08, midZ, 0, 0, 0, 0.48, 0.22, len, [0.74, 0.78, 0.84, 1], [len * 0.22, 0.3], 42, 0.75, 0, 1.2);
+          if (s.checkpoint) {
+            draw3D(MESH.box, TEX.white, midX, s.y + 0.03, s.zStart - 1.5, 0, 0, 0, w * 0.9, 0.07, 0.35, [0.22, 0.75, 0.98, 0.85], [1, 1], 8, 0, 1);
+          }
+        } else {
+          // Raised chiseled stone center dais + warm glowing golden ritual ring under the Boss!
+          draw3D(MESH.cyl, wallTex, 0, 0.06, bossCenterZ, 0, 0, 0, 8.2, 0.14, 8.2, [0.78, 0.82, 0.88, 1], [3, 0.3], 44, 0.7, 0, 1.2);
+          draw3D(MESH.cyl, TEX.white, 0, 0.14, bossCenterZ, 0, elapsed * 0.45, 0, 4.7, 0.04, 4.7, [0.96, 0.64, 0.22, 0.48], [1, 1], 8, 0, 1);
+          // FULL 360° CONTINUOUS GLOWING CIRCULAR ORBIT TRACK around the Boss at radius BOSS_ORBIT_R!
+          const ringSteps = 32;
+          for (let k = 0; k < ringSteps; k++) {
+            const ang = (k / ringSteps) * Math.PI * 2;
             const rx = Math.sin(ang) * BOSS_ORBIT_R;
             const rz = bossCenterZ + Math.cos(ang) * BOSS_ORBIT_R;
-            const isEnd = k === 0 || k === arcSteps;
-            const col = isEnd ? [0.98, 0.25, 0.25, 0.9] : [0.28, 0.78, 1.0, 0.58];
-            draw3D(MESH.box, TEX.white, rx, 0.04, rz, 0, ang, 0, isEnd ? 0.55 : 1.15, 0.06, isEnd ? 1.1 : 0.24, col, [1, 1], 8, 0, 1);
-          }
-          // Glowing crimson stone boundary pylons standing just PAST each end of the 180° half-circle (never between player & camera!)
-          for (const sideSign of [-1, 1]) {
-            const pAng = sideSign * (BOSS_ARC_MAX + 0.22);
-            const px = Math.sin(pAng) * (BOSS_ORBIT_R + 0.4);
-            const pz = bossCenterZ + Math.cos(pAng) * (BOSS_ORBIT_R + 0.4);
-            draw3D(MESH.box, wallTex, px, 1.4, pz, 0, pAng, 0, 0.95, 2.8, 0.95, [0.78, 0.82, 0.88, 1], [1, 1.5], 36, 0.5);
-            draw3D(MESH.sphere, TEX.white, px, 3.1, pz, 0, 0, 0, 0.52, 0.52, 0.52, [1.0, 0.24, 0.24, 1], [1, 1], 8, 0, 1);
+            const pulse = 0.46 + 0.16 * Math.sin(elapsed * 3.0 + k * 0.5);
+            draw3D(MESH.box, TEX.white, rx, 0.04, rz, 0, ang, 0, 1.15, 0.05, 0.22, [0.28, 0.78, 1.0, pulse], [1, 1], 8, 0, 1);
           }
         }
       }
 
-      // 2. Towering Dark Photorealistic Corridor Walls with REAL 3D OPEN GOTHIC WINDOWS!
+      // 2. Towering Dark Photorealistic Corridor Walls with REAL 3D OPEN GOTHIC WINDOWS, Stone Pilasters & Wrought-Iron Torches!
       const drawCorridorWallSpan = (side, zTop, zBot) => {
         const wx = side * (CORRIDOR_HALF + 1.2);
-        const inX = side * (CORRIDOR_HALF + 0.05);
+        const inX = side * (CORRIDOR_HALF + 0.04);
         const outX = side * (CORRIDOR_HALF + 2.0);
         const wins = [];
         for (const w of wallWindows) {
@@ -3214,88 +3433,141 @@
           const winBot = Math.max(zBot, w.zEnd);
           if (curZ - winTop > 0.1) {
             const len = curZ - winTop, midZ = (curZ + winTop) * 0.5;
-            draw3D(MESH.box, wallTex, wx, 9.0, midZ, 0, 0, 0, 2.4, 26, len, [0.85, 0.88, 0.94, 1], [len * 0.145, 3.5], 40, 0.65);
+            draw3D(MESH.box, wallTex, wx, 9.0, midZ, 0, 0, 0, 2.4, 26, len, [0.88, 0.91, 0.96, 1], [len * 0.15, 3.6], 44, 0.72, 0, 1.5);
           }
           if (winTop - winBot > 0.1) {
             const wLen = winTop - winBot, wMidZ = (winTop + winBot) * 0.5;
             // Low stone parapet below window (top at y = 0.45) + upper stone lintel above window (bottom at y = 8.6)
-            draw3D(MESH.box, wallTex, wx, -5.5, wMidZ, 0, 0, 0, 2.4, 11.9, wLen, [0.85, 0.88, 0.94, 1], [wLen * 0.145, 1.6], 40, 0.65);
-            draw3D(MESH.box, wallTex, wx, 15.3, wMidZ, 0, 0, 0, 2.4, 13.4, wLen, [0.85, 0.88, 0.94, 1], [wLen * 0.145, 1.8], 40, 0.65);
-            // Moonlit silver-blue sill ledge + dark iron upper lintel so open window gaps pop clearly!
-            draw3D(MESH.box, TEX.white, inX, 0.48, wMidZ, 0, 0, 0, 0.36, 0.18, wLen, [0.58, 0.82, 1.0, 0.92], [1, 1], 12, 0.3, 0.72);
-            draw3D(MESH.box, TEX.white, inX, 8.55, wMidZ, 0, 0, 0, 0.46, 0.32, wLen, [0.16, 0.20, 0.28, 1], [1, 1], 32, 0.6);
-            // Iron vertical Gothic jamb frames at window start/end
+            draw3D(MESH.box, wallTex, wx, -5.5, wMidZ, 0, 0, 0, 2.4, 11.9, wLen, [0.88, 0.91, 0.96, 1], [wLen * 0.15, 1.6], 44, 0.72, 0, 1.5);
+            draw3D(MESH.box, wallTex, wx, 15.3, wMidZ, 0, 0, 0, 2.4, 13.4, wLen, [0.88, 0.91, 0.96, 1], [wLen * 0.15, 1.8], 44, 0.72, 0, 1.5);
+            // Chiseled stone window sill + glowing moonlit rim + riveted wrought-iron Gothic upper lintel
+            draw3D(MESH.box, wallTex, inX, 0.36, wMidZ, 0, 0, 0, 0.52, 0.24, wLen, [0.76, 0.82, 0.90, 1], [wLen * 0.25, 0.3], 48, 0.8, 0, 1.2);
+            draw3D(MESH.box, TEX.white, inX - side * 0.08, 0.49, wMidZ, 0, 0, 0, 0.24, 0.11, wLen, [0.62, 0.84, 1.0, 0.88], [1, 1], 12, 0.3, 0.75);
+            draw3D(MESH.box, ironTex, inX, 8.58, wMidZ, 0, 0, 0, 0.56, 0.38, wLen, [0.78, 0.84, 0.92, 1], [wLen * 0.4, 0.5], 54, 0.95, 0, 1.3);
+            // Riveted wrought-iron vertical Gothic jamb frames at window start/end
             if (w.zStart <= zTop + 0.05 && w.zStart >= zBot - 0.05) {
-              draw3D(MESH.box, TEX.white, inX, 4.5, w.zStart, 0, 0, 0, 0.48, 8.2, 0.36, [0.18, 0.22, 0.30, 1], [1, 1], 32, 0.6);
+              draw3D(MESH.box, ironTex, inX, 4.5, w.zStart, 0, 0, 0, 0.58, 8.3, 0.42, [0.78, 0.84, 0.92, 1], [0.5, 3.0], 54, 0.95, 0, 1.3);
             }
             if (w.zEnd <= zTop + 0.05 && w.zEnd >= zBot - 0.05) {
-              draw3D(MESH.box, TEX.white, inX, 4.5, w.zEnd, 0, 0, 0, 0.48, 8.2, 0.36, [0.18, 0.22, 0.30, 1], [1, 1], 32, 0.6);
+              draw3D(MESH.box, ironTex, inX, 4.5, w.zEnd, 0, 0, 0, 0.58, 8.3, 0.42, [0.78, 0.84, 0.92, 1], [0.5, 3.0], 54, 0.95, 0, 1.3);
             }
-            // Faint stormy moonlight glow at the outer plane of the open window!
+            // Subtle misty moonlit air veil at the outer edge of the open window!
             gl.depthMask(false);
-            draw3D(MESH.box, TEX.white, outX, 4.5, wMidZ, 0, 0, 0, 0.08, 8.0, wLen, [0.46, 0.72, 1.0, 0.16], [1, 1], 8, 0, 1);
+            draw3D(MESH.box, TEX.white, outX, 4.5, wMidZ, 0, 0, 0, 0.08, 8.0, wLen, [0.46, 0.72, 1.0, 0.12], [1, 1], 8, 0, 1);
             gl.depthMask(true);
           }
           curZ = winBot;
         }
         if (curZ - zBot > 0.1) {
           const len = curZ - zBot, midZ = (curZ + zBot) * 0.5;
-          draw3D(MESH.box, wallTex, wx, 9.0, midZ, 0, 0, 0, 2.4, 26, len, [0.85, 0.88, 0.94, 1], [len * 0.145, 3.5], 40, 0.65);
+          draw3D(MESH.box, wallTex, wx, 9.0, midZ, 0, 0, 0, 2.4, 26, len, [0.88, 0.91, 0.96, 1], [len * 0.15, 3.6], 44, 0.72, 0, 1.5);
         }
       };
 
-      const wallBaseZ = Math.floor(camZ / 24) * 24;
-      for (let i = -1; i <= 5; i++) {
+      const wallBaseZ = Math.floor((bossTriggered ? bossArenaZ + 24 : camZ) / 24) * 24;
+      for (let i = -2; i <= 5; i++) {
         const wz = wallBaseZ - i * 24;
         if (currentStageIdx !== 3 && wz <= bossArenaZ + 8) continue;
         drawCorridorWallSpan(-1, wz + 12, wz - 12);
         drawCorridorWallSpan( 1, wz + 12, wz - 12);
+        // Projecting Gothic Stone Buttress Pilasters every 12m on solid walls!
+        for (const pOff of [0, -12]) {
+          const pz = wz + pOff;
+          if (currentStageIdx !== 3 && pz <= bossArenaZ + 10) continue;
+          for (const pSide of [-1, 1]) {
+            if (!getOpenWindowAt(pSide, pz, 4.0) && !getOpenWindowAt(pSide, pz + 0.8, 4.0) && !getOpenWindowAt(pSide, pz - 0.8, 4.0)) {
+              const bx = pSide * (CORRIDOR_HALF + 0.12);
+              draw3D(MESH.box, wallTex, bx, 9.0, pz, 0, 0, 0, 0.62, 22, 0.88, [0.76, 0.80, 0.88, 1], [0.5, 3.5], 38, 0.6, 0, 1.4);
+              draw3D(MESH.box, wallTex, bx - pSide * 0.08, 0.45, pz, 0, 0, 0, 0.82, 0.9, 1.08, [0.72, 0.76, 0.84, 1], [0.6, 0.5], 40, 0.65, 0, 1.3);
+            }
+          }
+        }
+        // Wrought-Iron Wall Torch Sconce + Flickering Volumetric Halo!
         const side = i % 2 === 0 ? -1 : 1;
-        if (!getOpenWindowAt(side, wz - 6, 4.2)) {
-          const lx = side * (CORRIDOR_HALF - 0.55);
-          draw3D(MESH.sphere, TEX.white, lx, 4.2, wz - 6, 0, 0, 0, 0.48, 0.64, 0.48, [themeSt.lampCol[0], themeSt.lampCol[1], themeSt.lampCol[2], 1], [1, 1], 8, 0, 1);
+        const tz = wz - 6;
+        if (!getOpenWindowAt(side, tz, 4.2)) {
+          const wallX = side * CORRIDOR_HALF;
+          const lx = side * (CORRIDOR_HALF - 0.62);
+          draw3D(MESH.box, ironTex, wallX - side * 0.32, 3.85, tz, 0, 0, 0, 0.68, 0.14, 0.16, [0.8, 0.85, 0.9, 1], [1, 1], 56, 0.9, 0, 1.2);
+          draw3D(MESH.cyl, ironTex, lx, 3.98, tz, 0, 0, 0, 0.36, 0.34, 0.36, [0.8, 0.85, 0.9, 1], [1, 1], 56, 0.9, 0, 1.2);
+          draw3D(MESH.sphere, TEX.white, lx, 4.28, tz, 0, 0, 0, 0.34, 0.50 * flick1, 0.34, [1.0, 0.85, 0.45, 1], [1, 1], 8, 0, 1);
+          gl.depthMask(false);
+          draw3D(MESH.quad, TEX.torchGlow, lx, 4.3, tz, 0, glowYaw, 0, 2.9 * flick1, 2.9 * flick1, 1, [themeSt.lampCol[0], themeSt.lampCol[1], themeSt.lampCol[2], 0.72], [1, 1], 4, 0, 1);
+          gl.depthMask(true);
         }
       }
 
-      // 2B. GRAND CIRCULAR GOTHIC BOSS COURTYARD (Battlements & 10 Towering Outer 3D Parallax Pillars OUTSIDE Camera Orbit!)
-      if (currentStageIdx !== 3 && (bossTriggered || camZ <= bossArenaZ + 60)) {
-        // 12-sided dark stone battlements at r=16.8m (outside camera orbit r=15.6m -> 100% unobstructed view!)
-        const segCount = 12;
+      // 2B. GRAND FULL 360° GOTHIC BOSS COLOSSEUM (Crenelated Battlements, Iron Portcullis & 12 Arched Stone Columns!)
+      if (currentStageIdx !== 3 && (bossTriggered || camZ <= bossArenaZ + 65)) {
+        // 16-sided Curved Stone Battlements + Stone Merlon Crenelations all 360° around r=16.8m (outside camera r=15.6m!)
+        const segCount = 16;
         for (let k = 0; k < segCount; k++) {
           const ang = (k / segCount) * Math.PI * 2;
-          // Leave opening at south entrance (ang == 0) where the run corridor meets the courtyard
-          if (Math.abs(ang) < 0.25 || Math.abs(ang - Math.PI * 2) < 0.25) continue;
+          const isSouthGate = Math.abs(ang) < 0.22 || Math.abs(ang - Math.PI * 2) < 0.22;
           const bx = Math.sin(ang) * 16.8;
           const bz = bossCenterZ + Math.cos(ang) * 16.8;
-          draw3D(MESH.box, wallTex, bx, 1.35, bz, 0, ang, 0, 9.2, 2.7, 1.4, [0.82, 0.86, 0.92, 1], [3.0, 0.85], 40, 0.6);
+          if (isSouthGate) {
+            // Dramatic Wrought-Iron Portcullis Gate sealing the south viaduct entrance once Boss Fight begins!
+            if (bossTriggered) {
+              draw3D(MESH.box, ironTex, bx, 3.8, bz, 0, 0, 0, 9.6, 0.5, 0.5, [0.78, 0.84, 0.9, 1], [3, 0.4], 54, 0.9, 0, 1.3);
+              for (let b = -3.8; b <= 3.8; b += 1.25) {
+                draw3D(MESH.cyl, ironTex, b, 1.9, bz, 0, 0, 0, 0.2, 3.8, 0.2, [0.75, 0.82, 0.9, 1], [0.4, 2], 58, 0.95, 0, 1.2);
+              }
+            }
+            continue;
+          }
+          draw3D(MESH.box, wallTex, bx, 1.35, bz, 0, ang, 0, 7.2, 2.7, 1.45, [0.84, 0.88, 0.94, 1], [2.4, 0.9], 44, 0.7, 0, 1.5);
+          // Stone parapet coping ledge + twin castle merlon teeth atop each battlement!
+          draw3D(MESH.box, wallTex, bx, 2.78, bz, 0, ang, 0, 7.4, 0.22, 1.65, [0.78, 0.82, 0.88, 1], [2.4, 0.2], 46, 0.72, 0, 1.3);
+          for (const mOff of [-1.8, 1.8]) {
+            const mx = bx + Math.cos(ang) * mOff, mz = bz - Math.sin(ang) * mOff;
+            draw3D(MESH.box, wallTex, mx, 3.35, mz, 0, ang, 0, 1.6, 0.95, 1.25, [0.82, 0.86, 0.92, 1], [0.6, 0.45], 42, 0.65, 0, 1.4);
+          }
         }
-        // 10 Towering Gothic Stone Pillars + Glowing Amber Torch Braziers at r=20.2m for rich 3D orbiting parallax!
-        const pilCount = 10;
+        // 12 Towering Gothic Colonnade Columns + Architrave Ring + Flaming Iron Braziers at r=20.4m!
+        const pilCount = 12;
         for (let k = 0; k < pilCount; k++) {
           const ang = (k / pilCount) * Math.PI * 2 + Math.PI / pilCount;
-          const px = Math.sin(ang) * 20.2;
-          const pz = bossCenterZ + Math.cos(ang) * 20.2;
-          draw3D(MESH.box, wallTex, px, 10.5, pz, 0, ang, 0, 2.5, 23, 2.5, [0.76, 0.80, 0.88, 1], [1.2, 4.4], 36, 0.55);
-          // Inner glowing torch sconce on each Gothic pillar!
-          const tx = Math.sin(ang) * 18.6;
-          const tz = bossCenterZ + Math.cos(ang) * 18.6;
-          draw3D(MESH.sphere, TEX.white, tx, 5.4, tz, 0, 0, 0, 0.78, 0.98, 0.78, [themeSt.lampCol[0], themeSt.lampCol[1], themeSt.lampCol[2], 1], [1, 1], 8, 0, 1);
+          const nextAng = ((k + 1) / pilCount) * Math.PI * 2 + Math.PI / pilCount;
+          const midAng = (ang + nextAng) * 0.5;
+          const px = Math.sin(ang) * 20.4;
+          const pz = bossCenterZ + Math.cos(ang) * 20.4;
+          // Stepped Plinth Base + Towering Fluted Masonry Shaft + Flared Capital
+          draw3D(MESH.box, wallTex, px, 1.2, pz, 0, ang, 0, 3.3, 2.4, 3.3, [0.74, 0.78, 0.86, 1], [1.2, 0.9], 40, 0.6, 0, 1.4);
+          draw3D(MESH.box, wallTex, px, 10.2, pz, 0, ang, 0, 2.4, 18.0, 2.4, [0.78, 0.82, 0.90, 1], [1.1, 4.2], 40, 0.62, 0, 1.5);
+          draw3D(MESH.box, wallTex, px, 18.4, pz, 0, ang, 0, 3.4, 1.2, 3.4, [0.72, 0.76, 0.84, 1], [1.2, 0.5], 38, 0.55, 0, 1.3);
+          // Connecting Upper Colosseum Stone Architrave Beam linking columns around the full 360° skyline!
+          const ax = Math.sin(midAng) * 20.0, az = bossCenterZ + Math.cos(midAng) * 20.0;
+          draw3D(MESH.box, wallTex, ax, 19.6, az, 0, midAng, 0, 11.2, 2.0, 2.1, [0.68, 0.72, 0.80, 1], [3.2, 0.7], 34, 0.5, 0, 1.4);
+          // Wrought-Iron Torch Brazier + Flickering Flame Core + Volumetric Glow Halo!
+          const bx = Math.sin(ang) * 18.8, bz = bossCenterZ + Math.cos(ang) * 18.8;
+          const tf = k % 2 === 0 ? flick1 : flick2;
+          draw3D(MESH.box, ironTex, Math.sin(ang) * 19.4, 4.95, bossCenterZ + Math.cos(ang) * 19.4, 0, ang, 0, 0.24, 0.2, 1.3, [0.8, 0.85, 0.9, 1], [1, 1], 56, 0.9, 0, 1.2);
+          draw3D(MESH.cyl, ironTex, bx, 5.15, bz, 0, 0, 0, 0.72, 0.55, 0.72, [0.8, 0.85, 0.9, 1], [1, 1], 56, 0.9, 0, 1.2);
+          draw3D(MESH.sphere, TEX.white, bx, 5.65, bz, 0, 0, 0, 0.56, 0.78 * tf, 0.56, [1.0, 0.84, 0.42, 1], [1, 1], 8, 0, 1);
+          gl.depthMask(false);
+          draw3D(MESH.quad, TEX.torchGlow, bx, 5.7, bz, 0, glowYaw, 0, 4.4 * tf, 4.4 * tf, 1, [themeSt.lampCol[0], themeSt.lampCol[1], themeSt.lampCol[2], 0.75], [1, 1], 4, 0, 1);
+          gl.depthMask(true);
         }
       }
 
-      // 3. SOLID HORIZONTAL OVERHEAD STONE PILLARS (Blocks climbing too high!)
+      // 3. SOLID HORIZONTAL OVERHEAD STONE PILLARS (Corbelled Stone Beams with Riveted Iron Underside!)
       for (const a of arches) {
         if (a.z < camZ - 115 || a.z > camZ + 12) continue;
         const ay = a.y || 6.2, ah = a.h || 1.85, ad = a.depth || 2.1;
         const yBot = ay - ah * 0.5;
         // Main heavy horizontal stone cross-pillar spanning wall-to-wall
-        draw3D(MESH.box, wallTex, 0, ay, a.z, 0, 0, 0, CORRIDOR_HALF * 2 + 1.4, ah, ad, [0.78, 0.82, 0.88, 1], [2.8, 0.75], 34, 0.55);
+        draw3D(MESH.box, wallTex, 0, ay, a.z, 0, 0, 0, CORRIDOR_HALF * 2 + 1.4, ah, ad, [0.80, 0.84, 0.90, 1], [2.8, 0.75], 40, 0.62, 0, 1.5);
+        // Stone wall-corbel brackets supporting left & right ends of the horizontal pillar
+        draw3D(MESH.box, wallTex, -CORRIDOR_HALF + 0.35, yBot - 0.35, a.z, 0, 0, 0, 0.9, 0.75, ad * 0.9, [0.72, 0.76, 0.82, 1], [0.5, 0.4], 38, 0.6, 0, 1.4);
+        draw3D(MESH.box, wallTex,  CORRIDOR_HALF - 0.35, yBot - 0.35, a.z, 0, 0, 0, 0.9, 0.75, ad * 0.9, [0.72, 0.76, 0.82, 1], [0.5, 0.4], 38, 0.6, 0, 1.4);
         // Upper viaduct masonry spandrel above the pillar so you cannot vault over it
-        draw3D(MESH.box, wallTex, 0, ay + ah * 0.5 + 3.2, a.z, 0, 0, 0, CORRIDOR_HALF * 2 + 1.2, 6.4, ad * 0.82, [0.56, 0.60, 0.68, 1], [2.8, 1.8], 24, 0.35);
-        // Crisp warm amber-iron underside warning trim so clearance height reads instantly!
-        draw3D(MESH.box, TEX.white, 0, yBot - 0.06, a.z, 0, 0, 0, CORRIDOR_HALF * 2 + 0.6, 0.16, ad + 0.08, [0.94, 0.62, 0.22, 0.9], [1, 1], 24, 0.5, 0.62);
+        draw3D(MESH.box, wallTex, 0, ay + ah * 0.5 + 3.2, a.z, 0, 0, 0, CORRIDOR_HALF * 2 + 1.2, 6.4, ad * 0.82, [0.58, 0.62, 0.70, 1], [2.8, 1.8], 28, 0.4, 0, 1.4);
+        // Hammered iron underside flange + warm amber clearance trim so height reads instantly!
+        draw3D(MESH.box, ironTex, 0, yBot - 0.04, a.z, 0, 0, 0, CORRIDOR_HALF * 2 + 0.7, 0.22, ad + 0.1, [0.82, 0.86, 0.92, 1], [3.5, 0.3], 56, 0.95, 0, 1.3);
+        draw3D(MESH.box, TEX.white, 0, yBot - 0.14, a.z, 0, 0, 0, CORRIDOR_HALF * 2 + 0.5, 0.08, ad + 0.14, [0.96, 0.66, 0.24, 0.92], [1, 1], 16, 0.4, 0.72);
         if (a.gear) {
-          draw3D(MESH.cyl, TEX.timber, a.lampSide * 2.2, ay + 2.4, a.z - 2, Math.PI / 2, elapsed * 0.4 * a.lampSide, 0, 5.0, 0.5, 5.0, [0.78, 0.58, 0.24, 1], [2, 2], 48, 0.85);
+          draw3D(MESH.cyl, TEX.timber, a.lampSide * 2.2, ay + 2.4, a.z - 2, Math.PI / 2, elapsed * 0.4 * a.lampSide, 0, 5.0, 0.5, 5.0, [0.78, 0.58, 0.24, 1], [2, 2], 48, 0.85, 0, 1.3);
         }
       }
 
@@ -3374,7 +3646,7 @@
         const squash = 1 + Math.sin(e.animT * (e.type === 'gingerbread' ? 14 : 6)) * 0.06;
         const tilt = bossTriggered ? 0
           : (e.type === 'gingerbread' ? Math.sin(e.animT * 14) * 0.14 : Math.sin(e.animT * 4) * 0.05);
-        draw3D(MESH.disk, TEX.white, e.x, 0.03, e.z, 0, 0, 0, sc * 0.62, 1, sc * 0.62, [0, 0, 0, 0.58], [1, 1], 4, 0, 1);
+        draw3D(MESH.disk, TEX.white, e.x, item.isBoss ? 0.15 : 0.03, e.z, 0, 0, 0, sc * 0.62, 1, sc * 0.62, [0, 0, 0, 0.58], [1, 1], 4, 0, 1);
 
         if (e.type === 'pinocchio' && e.state === 'aim') {
           draw3D(MESH.cyl, TEX.white, e.x, e.y + 1.8, e.z + 10, Math.PI / 2, 0, 0, 0.06, 20, 0.06, [1.0, 0.15, 0.18, 0.85], [1, 1], 8, 0, 1);
@@ -3411,9 +3683,16 @@
     }
 
     // =========================================================================
-    // 2D FOREGROUND FX: RAIN, BOSS PARRY/STAGGER PROMPTS & 5 LIVING INK FORMS!
+    // 2D FOREGROUND FX: ATMOSPHERIC VIGNETTE, RAIN & 5 LIVING INK FORMS!
     // =========================================================================
     fx.clearRect(0, 0, W, H);
+
+    // Subtle photographic dark lens vignette framing the wet 3D stonework
+    const vig = fx.createRadialGradient(W * 0.5, H * 0.48, W * 0.36, W * 0.5, H * 0.5, H * 0.72);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, 'rgba(2, 4, 10, 0.46)');
+    fx.fillStyle = vig;
+    fx.fillRect(0, 0, W, H);
 
     if (themeSt.rain > 0.15) {
       fx.save();
@@ -3616,7 +3895,7 @@
         ui.bossStagger.style.width = `${Math.round((boss.staggerTimer / 3.6) * 100)}%`;
         ui.bossAtkLbl.textContent = 'RUSH!';
       } else {
-        ui.bossPhaseLbl.textContent = '3D ORBIT PHASE';
+        ui.bossPhaseLbl.textContent = '360° ORBIT PHASE';
         ui.bossPhaseLbl.style.color = '#38bdf8';
         ui.bossStagger.style.width = `${Math.round((boss.stagger / boss.staggerMax) * 100)}%`;
         ui.bossAtkLbl.textContent = 'SLASH';
