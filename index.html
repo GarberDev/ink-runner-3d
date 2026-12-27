@@ -345,7 +345,7 @@
               <span id="hud-hearts" style="color:#f87171;">♥♥♥</span>
             </div>
             <div class="chip">
-              <span class="bar-label" style="color:#7dd3fc;">FOCUS</span>
+              <span class="bar-label" id="hud-bar1-lbl" style="color:#7dd3fc;">WALL</span>
               <div class="bar-track"><div id="hud-focus" class="bar-fill" style="width:100%;background:#38bdf8;"></div></div>
             </div>
             <div class="chip">
@@ -372,14 +372,20 @@
           <div class="boss-box">
             <div class="boss-head">
               <span id="boss-name" style="color:#fcd34d;">HUMPTY THE SHATTERED KING</span>
-              <span style="color:#f87171;">BOSS DUEL</span>
+              <span id="boss-phase-lbl" style="color:#38bdf8;">INVADER PHASE</span>
             </div>
             <div class="boss-track"><div id="boss-hp" class="boss-fill" style="width:100%;"></div></div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:5px;">
+              <span style="font-size:9px;font-weight:900;letter-spacing:0.08em;color:#7dd3fc;">BREAK</span>
+              <div style="flex:1;height:5px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;">
+                <div id="boss-stagger" style="height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#facc15);border-radius:999px;transition:width 0.08s linear;"></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- RUN PHASE TWO-THUMB CONTROLS (Pure Ghostrunner Parkour — NO Clunky Attack Button!) -->
+      <!-- RUN PHASE TWO-THUMB CONTROLS (Pure Wall-Runner — NO Dash Button!) -->
       <div id="run-controls" class="touch-deck hidden">
         <div class="thumb-group">
           <button id="btn-left" class="pad-btn" aria-label="Move Left">
@@ -393,38 +399,34 @@
         </div>
 
         <div class="thumb-group">
-          <button id="btn-jump" class="pad-btn pad-round" style="border-color:rgba(125,211,252,0.58);color:#bae6fd;">
-            <span style="font-size:17px;line-height:1;">⬆</span>
-            <span style="font-size:9px;">JUMP/HELI</span>
-          </button>
-          <button id="btn-dash" class="pad-btn pad-dash">
-            <span style="font-size:19px;line-height:1;">⚡</span>
-            <span>DASH</span>
+          <button id="btn-jump" class="pad-btn pad-round" style="width:82px;height:82px;border-color:rgba(125,211,252,0.72);background:rgba(12,56,92,0.8);box-shadow:0 0 22px rgba(56,189,248,0.28);color:#e0f2fe;">
+            <span style="font-size:21px;line-height:1;">⬆</span>
+            <span style="font-size:9.5px;">JUMP / HELI</span>
           </button>
         </div>
       </div>
 
-      <!-- BOSS DUEL TWO-THUMB CONTROLS (Stopped Arena: Sideways Dash + Ink Attack!) -->
+      <!-- BOSS ARENA TWO-THUMB CONTROLS (Perspective-Shifted Top-Down Invader Shooter × Hack-and-Slash!) -->
       <div id="boss-controls" class="touch-deck hidden">
         <div class="thumb-group">
           <button id="btn-boss-left" class="pad-btn pad-side-dash">
-            <span style="font-size:18px;line-height:1;">⇇</span>
-            <span>DASH L</span>
+            <span style="font-size:20px;line-height:1;">◀</span>
+            <span>WEAVE L</span>
           </button>
           <button id="btn-boss-right" class="pad-btn pad-side-dash">
-            <span style="font-size:18px;line-height:1;">⇉</span>
-            <span>DASH R</span>
+            <span style="font-size:20px;line-height:1;">▶</span>
+            <span>WEAVE R</span>
           </button>
         </div>
 
         <div class="thumb-group">
-          <button id="btn-boss-jump" class="pad-btn pad-round" style="width:58px;height:58px;border-color:rgba(125,211,252,0.58);color:#bae6fd;">
-            <span style="font-size:16px;line-height:1;">⬆</span>
-            <span>JUMP</span>
+          <button id="btn-boss-roll" class="pad-btn pad-round" style="width:62px;height:62px;border-color:rgba(125,211,252,0.68);background:rgba(12,56,92,0.8);color:#bae6fd;">
+            <span style="font-size:17px;line-height:1;">⚡</span>
+            <span style="font-size:9.5px;">ROLL</span>
           </button>
           <button id="btn-boss-attack" class="pad-btn pad-attack">
             <span style="font-size:21px;line-height:1;">⚔</span>
-            <span>INK SLASH</span>
+            <span id="boss-atk-lbl">SLASH</span>
           </button>
         </div>
       </div>
@@ -435,7 +437,7 @@
         <span>FURY</span>
       </button>
 
-      <div id="phase-banner" class="phase-banner hidden">GHOSTRUNNER FLOW: STEER + WALL-RUN + DASH THROUGH FOES</div>
+      <div id="phase-banner" class="phase-banner hidden">WALL-RUNNER: WEAVE, JUMP &amp; HELI-GLIDE TO THE BOSS!</div>
 
       <!-- TITLE OVERLAY -->
       <div id="overlay-title" class="overlay">
@@ -446,17 +448,17 @@
 
         <div style="display:flex;flex-direction:column;align-items:center;margin:auto 0;">
           <div class="paper-card" style="transform:rotate(-0.8deg);">
-            <div class="badge-red">3D I-NINJA × GHOSTRUNNER</div>
+            <div class="badge-red">WALL-RUNNER × INVADER BOSS</div>
             <h1 class="ink-h1">INK RUNNER 3D</h1>
             <p class="ink-sub">STORYBOOK BLITZ</p>
             <p class="ink-desc">
-              A fluid <strong>60 FPS stick-figure ninja</strong> carving 5 forms of living ink through dark, hyper-realistic 3D worlds overrun by cartoony fairytale foes: <strong>Humpty Dumpty</strong>, <strong>Pinocchio</strong>, <strong>Big Bad Wolf</strong>, <strong>Gingerbread Men</strong> &amp; <strong>Card Soldiers</strong>.
+              A fluid <strong>60 FPS stick-figure ninja</strong> sprinting through dark, hyper-realistic 3D corridors before the camera <strong>shifts overhead</strong> for an arcade <strong>Invader Shooter × Hack-and-Slash</strong> boss showdown against cartoony fairytale foes!
             </p>
             <div class="tips-grid">
-              <div><strong>Run Phase:</strong> Pure 2-Thumb Parkour &amp; Dash</div>
-              <div><strong>Walls:</strong> Auto 3D Wall-Run &amp; Flip</div>
-              <div><strong>Boss Arena:</strong> Stop, Side-Dash &amp; Ink-Slash!</div>
-              <div><strong>Hold Dash:</strong> Slow-Mo Sensory Boost</div>
+              <div><strong>Run Phase:</strong> Pure Wall-Run, Jump &amp; Heli-Glide</div>
+              <div><strong>Boss Shift:</strong> Overhead 3D Invader Arena!</div>
+              <div><strong>Auto-Fire:</strong> Ink Shurikens break Boss shield</div>
+              <div><strong>Break Boss:</strong> Swoop in &amp; Hack-and-Slash!</div>
             </div>
           </div>
 
@@ -563,6 +565,7 @@
     hud: document.getElementById('hud'),
     hudStage: document.getElementById('hud-stage'),
     hudHearts: document.getElementById('hud-hearts'),
+    hudBar1Lbl: document.getElementById('hud-bar1-lbl'),
     hudFocus: document.getElementById('hud-focus'),
     hudFury: document.getElementById('hud-fury'),
     hudDist: document.getElementById('hud-dist'),
@@ -571,17 +574,19 @@
     hudInkForm: document.getElementById('hud-ink-form'),
     bossHud: document.getElementById('boss-hud'),
     bossName: document.getElementById('boss-name'),
+    bossPhaseLbl: document.getElementById('boss-phase-lbl'),
     bossHp: document.getElementById('boss-hp'),
+    bossStagger: document.getElementById('boss-stagger'),
     runControls: document.getElementById('run-controls'),
     bossControls: document.getElementById('boss-controls'),
     btnLeft: document.getElementById('btn-left'),
     btnRight: document.getElementById('btn-right'),
     btnJump: document.getElementById('btn-jump'),
-    btnDash: document.getElementById('btn-dash'),
     btnBossLeft: document.getElementById('btn-boss-left'),
     btnBossRight: document.getElementById('btn-boss-right'),
-    btnBossJump: document.getElementById('btn-boss-jump'),
+    btnBossRoll: document.getElementById('btn-boss-roll'),
     btnBossAttack: document.getElementById('btn-boss-attack'),
+    bossAtkLbl: document.getElementById('boss-atk-lbl'),
     btnFury: document.getElementById('btn-fury'),
     phaseBanner: document.getElementById('phase-banner'),
     overlayTitle: document.getElementById('overlay-title'),
@@ -658,6 +663,8 @@
         noise(0.12, freqs[form % 5], 1.3, 0.21, 'highpass');
         tone(680 - form * 60, 120, 0.12, 'triangle', 0.15);
       },
+      shuriken() { noise(0.04, 3800, 2.0, 0.07, 'highpass'); tone(940, 420, 0.045, 'triangle', 0.06); },
+      stagger() { tone(520, 160, 0.28, 'sawtooth', 0.18); tone(1040, 1560, 0.24, 'triangle', 0.16); noise(0.18, 2200, 1.2, 0.2, 'highpass'); },
       dash() { noise(0.12, 920, 0.9, 0.19, 'bandpass'); tone(320, 88, 0.13, 'sine', 0.16); },
       sideDash() { noise(0.1, 1400, 1.2, 0.17, 'bandpass'); tone(440, 160, 0.09, 'triangle', 0.14); },
       slowIn() { tone(210, 58, 0.22, 'sine', 0.14); },
@@ -1759,27 +1766,28 @@
   // HYPER-REALISTIC DARK STAGE CONFIGURATIONS
   // =========================================================================
   const CORRIDOR_HALF = 4.6;
+  const ARENA_HALF = 6.2;
   const STAGES = [
     {
-      id: 0, name: 'STAGE 1', bossName: 'HUMPTY THE SHATTERED KING', bossType: 'boss_humpty', length: 240,
+      id: 0, name: 'STAGE 1', bossName: 'HUMPTY THE SHATTERED KING', bossType: 'boss_humpty', length: 175,
       floorTex: 'cobble', wallTex: 'castleWall',
-      sky: [0.03, 0.05, 0.09], fog: [0.04, 0.06, 0.11], fogDensity: 0.017,
+      sky: [0.03, 0.05, 0.09], fog: [0.04, 0.06, 0.11], fogDensity: 0.016,
       sunDir: [0.35, 0.85, 0.4], sunCol: [0.55, 0.65, 0.85],
       ambSky: [0.22, 0.30, 0.44], ambGnd: [0.08, 0.07, 0.08],
       lampCol: [1.0, 0.62, 0.22], rain: 1.15,
     },
     {
-      id: 1, name: 'STAGE 2', bossName: 'PINOCCHIO THE MARIONETTE', bossType: 'boss_pinocchio', length: 270,
+      id: 1, name: 'STAGE 2', bossName: 'PINOCCHIO THE MARIONETTE', bossType: 'boss_pinocchio', length: 195,
       floorTex: 'timber', wallTex: 'castleWall',
-      sky: [0.06, 0.035, 0.02], fog: [0.08, 0.05, 0.03], fogDensity: 0.0175,
+      sky: [0.06, 0.035, 0.02], fog: [0.08, 0.05, 0.03], fogDensity: 0.0165,
       sunDir: [-0.35, 0.9, 0.3], sunCol: [0.85, 0.62, 0.36],
       ambSky: [0.34, 0.22, 0.12], ambGnd: [0.09, 0.05, 0.03],
       lampCol: [1.0, 0.68, 0.26], rain: 0.25,
     },
     {
-      id: 2, name: 'STAGE 3', bossName: 'THE BIG BAD WOLF ALPHA', bossType: 'boss_wolf', length: 290,
+      id: 2, name: 'STAGE 3', bossName: 'THE BIG BAD WOLF ALPHA', bossType: 'boss_wolf', length: 215,
       floorTex: 'concrete', wallTex: 'concrete',
-      sky: [0.025, 0.04, 0.08], fog: [0.035, 0.055, 0.10], fogDensity: 0.016,
+      sky: [0.025, 0.04, 0.08], fog: [0.035, 0.055, 0.10], fogDensity: 0.0155,
       sunDir: [0.5, 0.8, 0.4], sunCol: [0.55, 0.72, 0.95],
       ambSky: [0.18, 0.28, 0.44], ambGnd: [0.06, 0.08, 0.12],
       lampCol: [0.42, 0.76, 1.0], rain: 1.55,
@@ -1787,7 +1795,7 @@
     {
       id: 3, name: 'ENDLESS', bossName: 'STORYBOOK GUARDIAN', bossType: 'boss_humpty', length: 999999,
       floorTex: 'cobble', wallTex: 'castleWall',
-      sky: [0.03, 0.045, 0.085], fog: [0.04, 0.06, 0.10], fogDensity: 0.0165,
+      sky: [0.03, 0.045, 0.085], fog: [0.04, 0.06, 0.10], fogDensity: 0.016,
       sunDir: [0.35, 0.85, 0.4], sunCol: [0.6, 0.7, 0.88],
       ambSky: [0.22, 0.30, 0.44], ambGnd: [0.08, 0.07, 0.08],
       lampCol: [1.0, 0.64, 0.24], rain: 1.15,
@@ -1805,12 +1813,13 @@
 
   let player = null;
   let segments = [], arches = [], grapples = [], vents = [], glasses = [];
-  let enemies = [], projectiles = [], debris = [], bossWaves = [];
+  let enemies = [], projectiles = [], debris = [];
+  let invaders = [], shurikens = [], dangerLanes = [];
   let boss = null, bossArenaZ = -9999, bossTriggered = false;
   let endlessBuiltZ = 0, endlessChunk = 0;
 
   const vpMat = M4.create(), projMat = M4.create(), viewMat = M4.create();
-  let camX = 0, camY = 3.1, camZ = 6.2, camRoll = 0, camFov = 63;
+  let camX = 0, camY = 3.1, camZ = 6.2, camLookY = 2.0, camLookZ = -10, camRoll = 0, camFov = 63;
   let slowMo = 1.0, hitstop = 0, shake = 0, flashAlpha = 0, flashCol = '#ffffff';
   let elapsed = 0, stageTime = 0, kills = 0, deaths = 0, combo = 0, comboTimer = 0;
   let maxDist = 0, lightning = 0, bannerTimer = 0;
@@ -1823,12 +1832,13 @@
 
   // Input flags (Clean two-thumb buttons + desktop keyboard!)
   const keys = {};
-  const touchState = { left: false, right: false, jump: false, dashHold: false };
+  const touchState = { left: false, right: false, jump: false };
 
   function createPlayer(z = 0) {
     return {
       x: 0, y: 0, z,
-      vx: 0, vy: 0, vz: -15.5,
+      vx: 0, vy: 0, vz: -15.2,
+      facingDir: 1,
       grounded: true,
       wallSide: 0,
       wallTimer: 0,
@@ -1837,6 +1847,8 @@
       sideDashTimer: 0,
       sideDashDir: 0,
       sideDashCd: 0,
+      shurikenCd: 0,
+      rushMeleeTimer: 0,
       heliActive: false,
       flipSpin: 0,
       landSquash: 0,
@@ -1856,26 +1868,27 @@
   }
 
   // =========================================================================
-  // LEVEL BUILDER (Tighter Ghostrunner Run -> Stopped Boss Duel Showdown!)
+  // LEVEL BUILDER (Pure Dash-Free Wall-Runner -> Perspective-Shift Invader Courtyard!)
   // =========================================================================
   function buildStage(idx) {
     currentStageIdx = idx;
     const st = STAGES[idx];
     segments = []; arches = []; grapples = []; vents = []; glasses = [];
-    enemies = []; projectiles = []; debris = []; bossWaves = [];
+    enemies = []; projectiles = []; debris = [];
+    invaders = []; shurikens = []; dangerLanes = [];
     popups2D = []; inkSlashes2D = [];
     boss = null; bossTriggered = false;
     stageTime = 0; kills = 0; deaths = 0; combo = 0; comboTimer = 0; maxDist = 0;
     slowMo = 1; hitstop = 0; shake = 0; bannerTimer = 4.0;
 
     player = createPlayer(0);
-    camX = 0; camY = 3.1; camZ = 6.2; camRoll = 0; camFov = 63;
+    camX = 0; camY = 3.1; camZ = 6.2; camLookY = 2.0; camLookZ = -10; camRoll = 0; camFov = 63;
 
     // Starting wet cobblestone runway
-    segments.push({ zStart: 12, zEnd: -26, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
+    segments.push({ zStart: 12, zEnd: -24, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
 
     if (idx === 3) {
-      endlessBuiltZ = -26; endlessChunk = 0; bossArenaZ = -9999999;
+      endlessBuiltZ = -24; endlessChunk = 0; bossArenaZ = -9999999;
       extendEndless3D();
       return;
     }
@@ -1886,8 +1899,8 @@
       ['wolf', 'pinocchio', 'humpty', 'card', 'gingerbread'],
     ][idx];
 
-    let z = -26, step = 0;
-    const bossStart = -st.length + 52;
+    let z = -24, step = 0;
+    const bossStart = -st.length + 34;
 
     while (z > bossStart) {
       step++;
@@ -1895,37 +1908,35 @@
       arches.push({ z: z - 6, gear: idx === 1, lampSide: step % 2 === 0 ? -1 : 1 });
 
       if (pat === 1) {
-        segments.push({ zStart: z, zEnd: z - 36, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
-        spawnEnemy3D(roster[step % roster.length], -1.8, 0, z - 16);
-        spawnEnemy3D(roster[(step + 1) % roster.length], 2.0, 0, z - 28);
-        z -= 36;
+        segments.push({ zStart: z, zEnd: z - 34, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
+        spawnEnemy3D(roster[step % roster.length], -1.8, 0, z - 15);
+        spawnEnemy3D(roster[(step + 1) % roster.length], 2.0, 0, z - 27);
+        z -= 34;
       } else if (pat === 2) {
-        // Ghostrunner 3D wall-run & grapple chasm!
-        grapples.push({ x: 0, y: 5.0, z: z - 10, cooldown: 0 });
-        segments.push({ zStart: z - 19, zEnd: z - 46, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
-        spawnEnemy3D(roster[(step + 2) % roster.length], 0, 0, z - 31);
-        z -= 46;
+        // Pure Wall-Run / Jump-Grapple Chasm (15m — thrilling & 100% clearable without Dash!)
+        grapples.push({ x: 0, y: 4.8, z: z - 8, cooldown: 0 });
+        segments.push({ zStart: z - 15, zEnd: z - 40, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
+        spawnEnemy3D(roster[(step + 2) % roster.length], 0, 0, z - 28);
+        z -= 40;
       } else if (pat === 3) {
-        segments.push({ zStart: z, zEnd: z - 22, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
-        glasses.push({ x: 0, y: 2.0, z: z - 10, w: 7.6, h: 3.8, broken: false });
-        vents.push({ x: 0, z: z - 28, r: 2.5 });
-        segments.push({ zStart: z - 36, zEnd: z - 62, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF, checkpoint: true });
-        spawnEnemy3D(roster[(step + 3) % roster.length], -1.7, 0, z - 48);
-        z -= 62;
+        segments.push({ zStart: z, zEnd: z - 20, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
+        glasses.push({ x: 0, y: 2.0, z: z - 9, w: 7.6, h: 3.8, broken: false });
+        vents.push({ x: 0, z: z - 26, r: 2.8 });
+        segments.push({ zStart: z - 33, zEnd: z - 56, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF, checkpoint: true });
+        spawnEnemy3D(roster[(step + 3) % roster.length], -1.7, 0, z - 45);
+        z -= 56;
       } else {
         const leftLane = step % 2 === 0;
-        segments.push({ zStart: z, zEnd: z - 32, y: 0, xMin: leftLane ? -CORRIDOR_HALF : -0.7, xMax: leftLane ? 0.7 : CORRIDOR_HALF });
-        spawnEnemy3D(idx === 0 ? 'card' : 'pinocchio', leftLane ? -1.9 : 1.9, 0, z - 19);
-        z -= 32;
+        segments.push({ zStart: z, zEnd: z - 30, y: 0, xMin: leftLane ? -CORRIDOR_HALF : -0.7, xMax: leftLane ? 0.7 : CORRIDOR_HALF });
+        spawnEnemy3D(idx === 0 ? 'card' : 'pinocchio', leftLane ? -1.9 : 1.9, 0, z - 18);
+        z -= 30;
       }
     }
 
-    // Grand Stopped Boss Arena!
+    // GRAND OVERHEAD BOSS COURTYARD (Opens wider for Top-Down Invader Shooter × Hack-and-Slash!)
     bossArenaZ = z;
-    segments.push({ zStart: z, zEnd: z - 42, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF, checkpoint: true });
-    arches.push({ z: z - 6, gear: idx === 1, lampSide: -1 });
-    arches.push({ z: z - 24, gear: idx === 1, lampSide: 1 });
-    spawnBoss3D(st.bossType, z - 20);
+    segments.push({ zStart: z + 2, zEnd: z - 32, y: 0, xMin: -ARENA_HALF, xMax: ARENA_HALF, checkpoint: true, isArena: true });
+    spawnBoss3D(st.bossType, z - 21);
   }
 
   function extendEndless3D() {
@@ -1936,27 +1947,27 @@
       arches.push({ z: z - 8, gear: endlessChunk % 3 === 1, lampSide: endlessChunk % 2 === 0 ? -1 : 1 });
       const pat = endlessChunk % 4;
       if (pat === 1) {
-        segments.push({ zStart: z, zEnd: z - 36, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
-        spawnEnemy3D(pool[endlessChunk % pool.length], -1.8, 0, z - 16);
-        spawnEnemy3D(pool[(endlessChunk + 2) % pool.length], 1.8, 0, z - 28);
-        endlessBuiltZ -= 36;
-      } else if (pat === 2) {
-        grapples.push({ x: 0, y: 5.0, z: z - 10, cooldown: 0 });
-        segments.push({ zStart: z - 19, zEnd: z - 46, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
-        spawnEnemy3D(pool[(endlessChunk + 1) % pool.length], 0, 0, z - 32);
-        endlessBuiltZ -= 46;
-      } else if (pat === 3) {
-        segments.push({ zStart: z, zEnd: z - 22, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
-        glasses.push({ x: 0, y: 2.0, z: z - 11, w: 7.4, h: 3.8, broken: false });
-        vents.push({ x: 0, z: z - 28, r: 2.5 });
-        segments.push({ zStart: z - 36, zEnd: z - 60, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF, checkpoint: true });
-        spawnEnemy3D(pool[(endlessChunk + 3) % pool.length], 0, 0, z - 48);
-        endlessBuiltZ -= 60;
-      } else {
         segments.push({ zStart: z, zEnd: z - 34, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
-        spawnEnemy3D(pool[endlessChunk % pool.length], -1.5, 0, z - 18);
-        spawnEnemy3D(pool[(endlessChunk + 4) % pool.length], 1.6, 0, z - 26);
+        spawnEnemy3D(pool[endlessChunk % pool.length], -1.8, 0, z - 15);
+        spawnEnemy3D(pool[(endlessChunk + 2) % pool.length], 1.8, 0, z - 27);
         endlessBuiltZ -= 34;
+      } else if (pat === 2) {
+        grapples.push({ x: 0, y: 4.8, z: z - 8, cooldown: 0 });
+        segments.push({ zStart: z - 15, zEnd: z - 40, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
+        spawnEnemy3D(pool[(endlessChunk + 1) % pool.length], 0, 0, z - 28);
+        endlessBuiltZ -= 40;
+      } else if (pat === 3) {
+        segments.push({ zStart: z, zEnd: z - 20, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
+        glasses.push({ x: 0, y: 2.0, z: z - 10, w: 7.4, h: 3.8, broken: false });
+        vents.push({ x: 0, z: z - 26, r: 2.8 });
+        segments.push({ zStart: z - 33, zEnd: z - 56, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF, checkpoint: true });
+        spawnEnemy3D(pool[(endlessChunk + 3) % pool.length], 0, 0, z - 45);
+        endlessBuiltZ -= 56;
+      } else {
+        segments.push({ zStart: z, zEnd: z - 32, y: 0, xMin: -CORRIDOR_HALF, xMax: CORRIDOR_HALF });
+        spawnEnemy3D(pool[endlessChunk % pool.length], -1.5, 0, z - 16);
+        spawnEnemy3D(pool[(endlessChunk + 4) % pool.length], 1.6, 0, z - 25);
+        endlessBuiltZ -= 32;
       }
     }
   }
@@ -1977,48 +1988,47 @@
   }
 
   function spawnBoss3D(type, z) {
-    const maxHp = type === 'boss_humpty' ? 7 : type === 'boss_pinocchio' ? 8 : 9;
+    const maxHp = type === 'boss_humpty' ? 14 : type === 'boss_pinocchio' ? 16 : 18;
     boss = {
-      type, x: 0, y: type === 'boss_pinocchio' ? 1.8 : 0, z,
-      vx: 2.6, vy: 0, hp: maxHp, maxHp, radius: 2.2,
-      timer: 1.3, state: 'active', animT: 0, flash: 0, invuln: 0, dead: false,
-      chargeTelegraph: 0, chargeLaneX: 0,
+      type, x: 0, y: type === 'boss_pinocchio' ? 1.5 : 0, z,
+      homeZ: z,
+      vx: 3.0, vy: 0, hp: maxHp, maxHp, radius: 2.3,
+      stagger: 0, staggerMax: 100, staggerTimer: 0,
+      phase: 'invader', // 'invader' (Top-Down Bullet-Hell Shooter) | 'staggered' (Close-Up Hack-and-Slash!)
+      timer: 1.2,
+      invaderTimer: 2.2,
+      laneTimer: 3.6,
+      animT: 0, flash: 0, invuln: 0, dead: false,
     };
   }
 
-  // =========================================================================
-  // COMBAT & ACTIONS (Run Phase Dash vs Boss Duel Sideways Dash + Ink Slash!)
-  // =========================================================================
-  function findRunTarget() {
-    if (!player || bossTriggered) return null;
-    let best = null, bestScore = Infinity;
-    for (const p of projectiles) {
-      if (p.parried) continue;
-      const dz = player.z - p.z;
-      if (dz > -1 && dz < 14) {
-        const d = Math.hypot(p.x - player.x, dz);
-        if (d < 13 && d * 0.7 < bestScore) { bestScore = d * 0.7; best = { kind: 'proj', obj: p }; }
-      }
+  function spawnInvaderSquad() {
+    if (!boss || boss.dead) return;
+    const minionType = boss.type === 'boss_humpty' ? 'card'
+      : boss.type === 'boss_pinocchio' ? 'gingerbread'
+      : (Math.random() < 0.5 ? 'gingerbread' : 'card');
+    const rowZ = boss.homeZ + 3.2;
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    for (const ox of [-3.6, 0, 3.6]) {
+      invaders.push({
+        type: minionType,
+        x: ox,
+        y: 0,
+        z: rowZ,
+        vx: dir * 2.5,
+        vz: 1.55, // Space-Invaders march down toward the player!
+        hp: 2,
+        animT: Math.random() * 6,
+        flash: 0,
+        dead: false,
+        radius: 1.0,
+      });
     }
-    for (const e of enemies) {
-      if (e.dead) continue;
-      const dz = player.z - e.z;
-      if (dz > -1.2 && dz < 20) {
-        const d = Math.hypot(e.x - player.x, dz);
-        if (d < 20 && d < bestScore) { bestScore = d; best = { kind: 'enemy', obj: e }; }
-      }
-    }
-    for (const g of grapples) {
-      if (g.cooldown > 0) continue;
-      const dz = player.z - g.z;
-      if (dz > 1 && dz < 22) {
-        const d = Math.hypot(g.x - player.x, dz);
-        if (d < 22 && d + 2 < bestScore) { bestScore = d + 2; best = { kind: 'grapple', obj: g }; }
-      }
-    }
-    return best;
   }
 
+  // =========================================================================
+  // COMBAT & ACTIONS (Run Phase Pure Wall-Run/Heli vs Boss Invader × Hack-and-Slash!)
+  // =========================================================================
   function spawnInkDebris3D(x, y, z, formIdx, extraColor = null) {
     const form = INK_FORMS[formIdx % INK_FORMS.length];
     const colA = [0.05, 0.06, 0.08, 1];
@@ -2046,109 +2056,93 @@
   function addCombo() {
     combo++;
     comboTimer = 3.6;
-    player.fury = Math.min(100, player.fury + 20 + Math.min(combo * 3, 14));
-    player.focus = Math.min(100, player.focus + 30);
+    player.fury = Math.min(100, player.fury + 16 + Math.min(combo * 2, 12));
   }
 
-  // RUN PHASE: Pure Ghostrunner Dash (automatically slices enemies / parries / grapples in path!)
-  function executeRunDash() {
-    if (!player || gameState !== 'playing' || bossTriggered) return;
-    const lock = findRunTarget();
-    AudioFX.dash();
-
-    if (lock && lock.kind === 'grapple') {
-      const g = lock.obj;
-      g.cooldown = 0.7;
-      player.vx = (g.x - player.x) * 3.8;
-      player.vy = 14.2;
-      player.vz = -24;
-      player.dashTimer = 0.24;
-      player.flipSpin = 1.0; // Smooth 60fps somersault flip!
-      player.grounded = false;
-      player.wallSide = 0;
-      AudioFX.grapple();
-      addPopup2D(g.x, g.y, g.z, 'GRAPPLE FLIP!', '#fde047');
-      return;
-    }
-
-    if (lock && lock.kind === 'proj') {
-      const pr = lock.obj;
-      pr.parried = true; pr.vz = -36; pr.vy = 0.4; pr.g = 0;
-      pr.vx = pr.owner ? (pr.owner.x - pr.x) * 2.4 : 0;
-      triggerInkSlashVisual(pr.x, pr.y, pr.z);
-      addCombo(); AudioFX.parry();
-      hitstop = 0.06; shake = 0.35; flashAlpha = 0.2; flashCol = '#38bdf8';
-      addPopup2D(pr.x, pr.y + 1, pr.z, 'INK PARRY!', '#38bdf8');
-      return;
-    }
-
-    if (lock && lock.kind === 'enemy') {
-      const t = lock.obj;
-      player.x = t.x;
-      player.z = Math.min(player.z - 2.2, t.z + 1.0);
-      player.y = Math.max(player.y, t.y);
-      player.vy = 5.4;
-      player.vz = -25;
-      player.dashTimer = 0.26;
-      player.grounded = false;
-      triggerInkSlashVisual(t.x, t.y + 1.3, t.z);
-      hitEnemy3D(t);
-      return;
-    }
-
-    // Free Ghostrunner air-dash surge!
-    player.vz = -27;
-    player.vy = Math.max(player.vy, 3.8);
-    player.dashTimer = 0.22;
-    spawnInkDebris3D(player.x, player.y + 0.4, player.z, player.inkFormIdx);
-  }
-
-  // BOSS PHASE: Crisp Sideways Ghostrunner Dash (Left = -1, Right = +1)
-  function executeBossSideDash(dir) {
+  // BOSS PHASE: Crisp Invincible Dodge Roll (Left or Right!)
+  function executeBossRoll(dirOverride = 0) {
     if (!player || gameState !== 'playing' || !bossTriggered) return;
     if (player.sideDashCd > 0) return;
+    const dir = dirOverride !== 0 ? dirOverride
+      : ((touchState.right || keys['d'] || keys['arrowright']) ? 1
+      : (touchState.left || keys['a'] || keys['arrowleft']) ? -1
+      : (player.facingDir || 1));
+    player.facingDir = dir;
     player.sideDashDir = dir;
-    player.sideDashTimer = 0.19;
-    player.sideDashCd = 0.24;
+    player.sideDashTimer = 0.22;
+    player.sideDashCd = 0.32;
     player.vx = dir * 24;
-    player.invuln = Math.max(player.invuln, 0.21); // Crisp i-frames while side-dashing!
+    player.invuln = Math.max(player.invuln, 0.28); // Generous dodge-roll i-frames through bullet walls & lasers!
+    player.flipSpin = 0.85;
     AudioFX.sideDash();
     spawnInkDebris3D(player.x, player.y + 0.4, player.z, player.inkFormIdx);
   }
 
-  // BOSS PHASE: Active Ink-Slash Attack (launches an Ink Wave blade + parries projectiles!)
-  function executeBossInkAttack() {
-    if (!player || gameState !== 'playing' || !bossTriggered) return;
+  // BOSS PHASE: Wide Hack-and-Slash Ink Cleave + Projectile Parry + Stagger Finisher Rush!
+  function executeBossSlash() {
+    if (!player || gameState !== 'playing' || !bossTriggered || !boss || boss.dead) return;
     const formIdx = player.inkFormIdx;
-    triggerInkSlashVisual(player.x, player.y + 1.4, player.z - 2.0);
 
-    // 1. Check nearby boss projectiles to PARRY straight back into the boss!
-    let parriedAny = false;
-    for (const pr of projectiles) {
-      if (pr.parried) continue;
-      if (Math.hypot(pr.x - player.x, pr.z - player.z) < 5.5) {
-        pr.parried = true; pr.vz = -38; pr.vy = 0.6; pr.g = 0;
-        pr.vx = boss ? (boss.x - pr.x) * 2.5 : 0;
-        parriedAny = true;
-        addCombo(); AudioFX.parry();
-        hitstop = 0.065; shake = 0.4; flashAlpha = 0.22; flashCol = '#38bdf8';
-        addPopup2D(pr.x, pr.y + 1.2, pr.z, 'PARRY COUNTER!', '#38bdf8');
+    if (boss.phase === 'staggered') {
+      // HACK-AND-SLASH FINISHER RUSH!! Zip straight up to the stunned boss & unleash 5-Form Ink Combos!
+      player.x += (boss.x - player.x) * 0.65;
+      player.z = boss.z + 2.8;
+      player.rushMeleeTimer = 0.35;
+      triggerInkSlashVisual(boss.x, boss.y + 1.5, boss.z);
+      hitBoss3D(2, INK_FORMS[formIdx % INK_FORMS.length].name + '!', formIdx, false);
+      return;
+    }
+
+    // INVADER PHASE MELEE CLEAVE: Parries nearby bullets back at boss & slices invading minions!
+    triggerInkSlashVisual(player.x, player.y + 1.3, player.z - 2.2);
+
+    // 1. Slice any invader minion that marched close!
+    for (const m of invaders) {
+      if (m.dead) continue;
+      if (Math.hypot(m.x - player.x, m.z - player.z) < 4.6) {
+        m.dead = true; kills++; addCombo();
+        AudioFX.kill(m.type);
+        hitstop = 0.045; shake = 0.3;
+        spawnInkDebris3D(m.x, 0.8, m.z, formIdx, [0.95, 0.9, 0.8, 1]);
+        addPopup2D(m.x, 1.8, m.z, 'CLEAVED!', INK_FORMS[formIdx % INK_FORMS.length].accent);
       }
     }
 
-    // 2. Launch a glowing 3D Ink-Blade Wave toward the Boss!
-    if (!parriedAny) {
-      const form = INK_FORMS[formIdx % INK_FORMS.length];
-      bossWaves.push({
-        x: player.x,
-        y: player.y + 1.25,
-        z: player.z - 1.0,
-        vx: boss && Math.abs(boss.x - player.x) < 2.8 ? (boss.x - player.x) * 2.2 : 0,
-        vz: -36,
-        form,
-        formIdx,
-        life: 0.9,
-      });
+    // 2. Parry nearby incoming boss bullets right back into the Boss for HUGE Stagger Break!
+    let parried = 0;
+    for (const pr of projectiles) {
+      if (pr.parried) continue;
+      if (Math.hypot(pr.x - player.x, pr.z - player.z) < 5.2) {
+        pr.parried = true; pr.vz = -42; pr.vy = 0.4; pr.g = 0;
+        pr.vx = (boss.x - pr.x) * 2.8;
+        parried++;
+      }
+    }
+    if (parried > 0) {
+      addCombo(); AudioFX.parry();
+      hitstop = 0.06; shake = 0.38; flashAlpha = 0.2; flashCol = '#38bdf8';
+      addPopup2D(player.x, 1.9, player.z - 1.5, parried > 1 ? `MULTI-PARRY x${parried}!` : 'PARRY COUNTER!', '#38bdf8');
+    }
+  }
+
+  function addBossStagger(amount, wx, wy, wz) {
+    if (!boss || boss.dead || boss.phase !== 'invader') return;
+    boss.stagger = Math.min(boss.staggerMax, boss.stagger + amount);
+    if (boss.stagger >= boss.staggerMax) {
+      // BREAK!! Switch to CLOSE-UP HACK-AND-SLASH FINISHER PHASE!
+      boss.phase = 'staggered';
+      boss.staggerTimer = 3.6;
+      boss.stagger = 0;
+      boss.z = bossArenaZ - 13.5; // Boss crashes forward into courtyard center!
+      boss.y = 0;
+      projectiles = [];
+      dangerLanes = [];
+      AudioFX.stagger();
+      hitstop = 0.11; shake = 0.65; flashAlpha = 0.32; flashCol = '#facc15';
+      addPopup2D(boss.x, 3.2, boss.z, 'SHIELD BROKEN! HACK & SLASH!', '#facc15');
+      ui.phaseBanner.textContent = 'STAGGERED! TAP ⚔ SLASH TO HACK-AND-SLASH!';
+      ui.phaseBanner.style.opacity = '1';
+      bannerTimer = 3.6;
     }
   }
 
@@ -2170,7 +2164,7 @@
       hitstop = 0.055; shake = 0.34; flashAlpha = 0.16; flashCol = '#fde047';
       spawnInkDebris3D(e.x, e.y + 1, e.z, player.inkFormIdx, [0.96, 0.93, 0.85, 1]);
       addPopup2D(e.x, e.y + 2.4, e.z, 'SHELL CRACKED!', '#fde047');
-      player.vy = 8.5; player.z = e.z + 4.2;
+      player.vy = 10.5;
       return;
     }
 
@@ -2195,16 +2189,21 @@
     addPopup2D(e.x, e.y + 2.3, e.z, labels[e.type] || 'SLICED!', INK_FORMS[player.inkFormIdx % INK_FORMS.length].accent);
   }
 
-  function hitBoss3D(dmg, label, formIdx = 0) {
-    if (!boss || boss.dead || boss.invuln > 0) return;
-    boss.hp -= dmg; boss.flash = 0.24; boss.invuln = 0.32;
-    addCombo(); AudioFX.kill(boss.type);
-    hitstop = 0.075; shake = 0.55; flashAlpha = 0.22; flashCol = '#fde047';
-    spawnInkDebris3D(boss.x, boss.y + 1.6, boss.z, formIdx, [0.96, 0.88, 0.65, 1]);
-    addPopup2D(boss.x, boss.y + 3.4, boss.z, label, INK_FORMS[formIdx % INK_FORMS.length].accent);
+  function hitBoss3D(dmg, label, formIdx = 0, quiet = false) {
+    if (!boss || boss.dead) return;
+    if (!quiet && boss.invuln > 0) return;
+    boss.hp -= dmg; boss.flash = 0.18;
+    if (!quiet) {
+      boss.invuln = 0.18;
+      addCombo(); AudioFX.kill(boss.type);
+      hitstop = 0.06; shake = 0.48; flashAlpha = 0.18; flashCol = '#fde047';
+      spawnInkDebris3D(boss.x, boss.y + 1.6, boss.z, formIdx, [0.96, 0.88, 0.65, 1]);
+      addPopup2D(boss.x, boss.y + 3.4, boss.z, label, INK_FORMS[formIdx % INK_FORMS.length].accent);
+    }
 
     if (boss.hp <= 0) {
       boss.dead = true; kills++;
+      invaders = []; projectiles = []; dangerLanes = [];
       AudioFX.fury();
       hitstop = 0.15; shake = 0.85; flashAlpha = 0.45; flashCol = '#ffffff';
       spawnInkDebris3D(boss.x, boss.y + 2, boss.z, 1, [0.96, 0.92, 0.82, 1]);
@@ -2216,11 +2215,16 @@
 
   function activateFury() {
     if (!player || gameState !== 'playing' || player.fury < 100) return;
-    player.fury = 0; player.furyActive = 5.5; player.focus = 100;
+    player.fury = 0; player.furyActive = 5.5;
     AudioFX.fury();
     hitstop = 0.07; shake = 0.48; flashAlpha = 0.32; flashCol = '#ef4444';
     spawnInkFormVFX(4, W * 0.5, H * 0.5);
     addPopup2D(player.x, player.y + 2.4, player.z, 'INK LOTUS FURY!!', '#facc15');
+    if (bossTriggered && boss && !boss.dead) {
+      // Fury clears invaders & blasts boss stagger!
+      for (const m of invaders) { if (!m.dead) { m.dead = true; kills++; spawnInkDebris3D(m.x, 0.8, m.z, 4); } }
+      addBossStagger(45, boss.x, boss.y + 2, boss.z);
+    }
   }
 
   function damagePlayer(reason) {
@@ -2235,7 +2239,9 @@
       ui.deadReason.textContent = reason;
       ui.overlayDead.classList.remove('hidden');
     } else {
-      player.invuln = 1.6; player.vy = 8.5; combo = 0;
+      player.invuln = 1.6;
+      if (!bossTriggered) player.vy = 8.5;
+      combo = 0;
       addPopup2D(player.x, player.y + 2.2, player.z, 'HIT!', '#ef4444');
     }
   }
@@ -2246,12 +2252,12 @@
     const wasBoss = bossTriggered;
     player = createPlayer(cz);
     player.checkpointZ = cz;
-    projectiles = []; bossWaves = [];
+    projectiles = []; invaders = []; shurikens = []; dangerLanes = [];
     combo = 0; comboTimer = 0; slowMo = 1;
-    touchState.left = touchState.right = touchState.jump = touchState.dashHold = false;
+    touchState.left = touchState.right = touchState.jump = false;
     if (boss && !boss.dead && wasBoss) {
-      spawnBoss3D(boss.type, bossArenaZ - 20);
-      player.z = bossArenaZ - 6;
+      spawnBoss3D(boss.type, bossArenaZ - 21);
+      player.z = bossArenaZ - 4.5;
       player.vz = 0;
     } else {
       bossTriggered = false;
@@ -2286,17 +2292,33 @@
     if (bossTriggered) {
       ui.runControls.classList.add('hidden');
       ui.bossControls.classList.remove('hidden');
-      ui.phaseBanner.textContent = 'BOSS DUEL: SIDE-DASH ATTACKS & INK SLASH!';
+      ui.hudBar1Lbl.textContent = 'ROLL';
+      ui.phaseBanner.textContent = 'INVADER ARENA: AUTO-SHURIKENS + PARRY TO BREAK BOSS!';
       ui.phaseBanner.style.opacity = '1';
-      bannerTimer = 3.5;
+      bannerTimer = 4.0;
     } else {
       ui.runControls.classList.remove('hidden');
       ui.bossControls.classList.add('hidden');
+      ui.hudBar1Lbl.textContent = 'WALL';
     }
   }
 
   function doJump() {
-    if (!player || gameState !== 'playing') return;
+    if (!player || gameState !== 'playing' || bossTriggered) return;
+    // Auto-Grapple onto nearby overhead golden ring when pressing Jump!
+    for (const g of grapples) {
+      if (g.cooldown <= 0 && player.z - g.z > -1.5 && player.z - g.z < 14 && Math.abs(player.x - g.x) < 3.6) {
+        g.cooldown = 0.7;
+        player.vx = (g.x - player.x) * 3.5;
+        player.vy = 14.5;
+        player.flipSpin = 1.0;
+        player.grounded = false;
+        player.wallSide = 0;
+        AudioFX.grapple();
+        addPopup2D(g.x, g.y, g.z, 'GRAPPLE FLIP!', '#fde047');
+        return;
+      }
+    }
     if (player.wallSide !== 0) {
       player.vx = -player.wallSide * 9.8;
       player.vy = 13.8;
@@ -2306,7 +2328,7 @@
       player.flipSpin = 1.0; // Smooth 60fps wall-kick somersault!
       AudioFX.jump();
     } else if (player.grounded || player.coyote > 0) {
-      player.vy = 13.6;
+      player.vy = 14.0;
       player.grounded = false;
       player.coyote = 0;
       AudioFX.jump();
@@ -2341,6 +2363,8 @@
       camX = Math.sin(elapsed * 0.42) * 1.4;
       camY = 3.5 + Math.sin(elapsed * 0.65) * 0.35;
       camZ = 8 - ((elapsed * 5.0) % 90);
+      camLookY = camY - 1.1;
+      camLookZ = camZ - 16;
       camRoll = Math.sin(elapsed * 0.42) * 0.04;
       camFov = 64;
       return;
@@ -2355,16 +2379,7 @@
       return;
     }
 
-    // Slow-Mo Sensory Boost while holding DASH on run phase (or Shift on desktop)
-    const wantsSlow = !bossTriggered && (touchState.dashHold || keys['shift']) && player.focus > 4;
-    if (wantsSlow) {
-      slowMo += (0.20 - slowMo) * Math.min(1, rawDt * 16);
-      player.focus = Math.max(0, player.focus - rawDt * 42);
-    } else {
-      slowMo += (1.0 - slowMo) * Math.min(1, rawDt * 14);
-      player.focus = Math.min(100, player.focus + rawDt * 28);
-    }
-
+    slowMo += (1.0 - slowMo) * Math.min(1, rawDt * 12);
     const dt = Math.min(rawDt, 0.035) * slowMo;
     stageTime += rawDt;
     shake = Math.max(0, shake - rawDt * 2.8);
@@ -2381,39 +2396,64 @@
     if (player.slashAnim > 0) player.slashAnim = Math.max(0, player.slashAnim - rawDt);
     if (player.flipSpin > 0) player.flipSpin = Math.max(0, player.flipSpin - rawDt * 2.4);
     if (player.landSquash > 0) player.landSquash = Math.max(0, player.landSquash - rawDt * 6.5);
-    if (player.sideDashCd > 0) player.sideDashCd -= rawDt;
+    if (player.sideDashCd > 0) player.sideDashCd = Math.max(0, player.sideDashCd - rawDt);
+    if (player.rushMeleeTimer > 0) player.rushMeleeTimer = Math.max(0, player.rushMeleeTimer - rawDt);
     if (player.wallCd > 0) player.wallCd = Math.max(0, player.wallCd - dt);
 
     // =========================================================================
-    // RUN PHASE vs STOPPED BOSS DUEL MOVEMENT
+    // RUN PHASE (Pure Dash-Free Wall-Runner) vs BOSS ARENA (Top-Down Invader × Hack & Slash)
     // =========================================================================
     if (!bossTriggered) {
-      // Pure Ghostrunner two-thumb Left/Right steering!
       const steer = ((touchState.right || keys['d'] || keys['arrowright']) ? 1 : 0)
                   - ((touchState.left  || keys['a'] || keys['arrowleft']) ? 1 : 0);
       if (steer !== 0) {
-        player.vx += steer * 54 * dt;
-        player.vx = Math.max(-10.5, Math.min(10.5, player.vx));
+        player.facingDir = steer;
+        player.vx += steer * 56 * dt;
+        player.vx = Math.max(-10.8, Math.min(10.8, player.vx));
       } else {
         player.vx -= player.vx * Math.min(1, 13 * dt);
       }
-      const targetVz = player.furyActive > 0 ? -21.5 : -15.8;
-      if (player.dashTimer > 0) player.dashTimer -= dt;
-      else player.vz += (targetVz - player.vz) * Math.min(1, 5.5 * dt);
+      const targetVz = player.furyActive > 0 ? -20.5 : -15.4;
+      player.vz += (targetVz - player.vz) * Math.min(1, 5.5 * dt);
     } else {
-      // STOPPED BOSS ARENA: Player locks at boss duel Z-line and uses crisp SIDEWAYS DASHES!
-      const duelZ = bossArenaZ - 6.5;
-      player.z += (duelZ - player.z) * Math.min(1, 8 * dt);
+      // BOSS ARENA COURTYARD: Smooth lateral weaving + Invincible Dodge Roll + Auto Ink Shurikens!
+      const homeZ = bossArenaZ - 6.6;
+      if (player.rushMeleeTimer <= 0) {
+        player.z += (homeZ - player.z) * Math.min(1, 7.5 * dt);
+      }
       player.vz = 0;
+
       if (player.sideDashTimer > 0) {
         player.sideDashTimer -= dt;
-        player.afterimages.push({ x: player.x, y: player.y, z: player.z, a: 0.65 });
+        player.afterimages.push({ x: player.x, y: player.y, z: player.z, a: 0.68 });
       } else {
-        // Gentle micro-adjustment with A/D if held, otherwise crisp stop after sideways dash!
-        const steer = ((keys['d'] || keys['arrowright']) ? 1 : 0) - ((keys['a'] || keys['arrowleft']) ? 1 : 0);
-        if (steer !== 0) player.vx += steer * 26 * dt;
-        player.vx -= player.vx * Math.min(1, 12 * dt);
-        player.vx = Math.max(-9, Math.min(9, player.vx));
+        const steer = ((touchState.right || keys['d'] || keys['arrowright']) ? 1 : 0)
+                    - ((touchState.left  || keys['a'] || keys['arrowleft']) ? 1 : 0);
+        if (steer !== 0) {
+          player.facingDir = steer;
+          player.vx += steer * 78 * dt;
+          player.vx = Math.max(-12.5, Math.min(12.5, player.vx));
+        } else {
+          player.vx -= player.vx * Math.min(1, 16 * dt);
+        }
+      }
+
+      // Auto-Fire Spinning 3D Ink Shurikens up the courtyard during Invader Phase!
+      if (boss && !boss.dead && boss.phase === 'invader') {
+        player.shurikenCd -= dt;
+        if (player.shurikenCd <= 0) {
+          player.shurikenCd = player.furyActive > 0 ? 0.11 : 0.21;
+          const form = INK_FORMS[player.inkFormIdx % INK_FORMS.length];
+          shurikens.push({
+            x: player.x,
+            y: 1.15,
+            z: player.z - 0.9,
+            vz: -34,
+            col: form.glow,
+            life: 1.1,
+          });
+          AudioFX.shuriken();
+        }
       }
     }
 
@@ -2424,21 +2464,20 @@
     }
 
     // Helicopter Sword Hover (I-Ninja!) & Gravity
-    const heliHeld = touchState.jump || keys['w'] || keys['arrowup'];
+    const heliHeld = touchState.jump || keys['w'] || keys['arrowup'] || keys[' '];
     player.heliActive = !bossTriggered && !player.grounded && player.wallSide === 0 && heliHeld && player.vy < 0;
 
     if (player.wallSide !== 0 && !bossTriggered) {
       player.wallTimer -= dt;
       player.vy = Math.max(player.vy - 9.0 * dt, -2.2);
       if (player.wallTimer <= 0) {
-        // Wall-run expired: peel off wall and trigger cooldown!
         player.vx = -player.wallSide * 4.2;
         player.wallSide = 0;
         player.wallTimer = 0;
         player.wallCd = 1.25;
       }
     } else if (player.heliActive) {
-      player.vy = Math.max(player.vy - 6.5 * dt, -2.6);
+      player.vy = Math.max(player.vy - 6.5 * dt, -2.4);
       AudioFX.heliTick();
     } else {
       player.vy -= 30.5 * dt;
@@ -2458,8 +2497,8 @@
     player.y += player.vy * dt;
     player.z += player.vz * dt;
 
-    // Corridor Walls & Auto 3D Wall-Run (0.55s max duration + 1.25s cooldown!)
-    const wallLim = CORRIDOR_HALF - 0.55;
+    // Corridor / Arena Walls & Auto 3D Wall-Run (0.55s max duration + 1.25s cooldown!)
+    const wallLim = (bossTriggered ? ARENA_HALF : CORRIDOR_HALF) - 0.55;
     if (player.x <= -wallLim) {
       player.x = -wallLim;
       if (!bossTriggered && !player.grounded && player.y > 0.3 && player.wallSide === 0 && player.wallCd <= 0) {
@@ -2477,7 +2516,6 @@
       }
       if (player.vx > 0) player.vx = 0;
     } else if (player.wallSide !== 0) {
-      // Steered away from wall mid-run -> start cooldown!
       player.wallSide = 0;
       player.wallTimer = 0;
       player.wallCd = 1.25;
@@ -2531,18 +2569,20 @@
       if (maxDist > bestEndless) { bestEndless = maxDist; SafeStore.set('inkRunner3DBest', bestEndless); }
     }
 
-    // STOP AT BOSS ARENA & SWITCH TO SIDEWAYS-DASH + ATTACK DUEL!
-    if (boss && !bossTriggered && player.z <= bossArenaZ - 4.5) {
+    // TRIGGER PERSPECTIVE-SHIFT BOSS COURTYARD!
+    if (boss && !bossTriggered && player.z <= bossArenaZ - 2.0) {
       bossTriggered = true;
-      player.checkpointZ = bossArenaZ - 5;
-      projectiles = [];
+      player.checkpointZ = bossArenaZ - 4.2;
+      player.wallSide = 0; player.wallTimer = 0; player.heliActive = false;
+      projectiles = []; invaders = []; shurikens = []; dangerLanes = [];
       ui.bossHud.classList.remove('hidden');
       ui.bossName.textContent = STAGES[currentStageIdx].bossName;
       syncControlDeck();
-      addPopup2D(0, 3.6, boss.z, 'BOSS DUEL!', '#ef4444');
+      spawnInvaderSquad();
+      addPopup2D(0, 3.6, boss.z, 'INVADER ARENA!', '#38bdf8');
     }
 
-    // Update Run-Phase Enemies (Automatic Ghostrunner flow-slash when dashing or Fury!)
+    // Update Run-Phase Enemies (Stomp / Heli-Spin / Fury slices; otherwise weave & wall-run past!)
     for (const e of enemies) {
       if (e.dead) continue;
       e.animT += dt;
@@ -2556,11 +2596,11 @@
       }
 
       const dist = Math.hypot(player.x - e.x, player.z - e.z);
-      if (dist < e.radius + 0.95 && Math.abs(player.y - e.y) < 2.2) {
-        // On the Run Phase, dashing, jumping down onto, or Ink Fury slices enemies cleanly!
-        if (player.dashTimer > 0 || player.furyActive > 0 || player.vy < -6) {
+      if (dist < e.radius + 0.95 && Math.abs(player.y - e.y) < 2.3) {
+        if (player.furyActive > 0 || player.heliActive || player.vy < -4.0 || player.y > e.y + 1.0) {
           triggerInkSlashVisual(e.x, e.y + 1.2, e.z);
           hitEnemy3D(e);
+          player.vy = Math.max(player.vy, 9.5);
           continue;
         } else {
           damagePlayer(`Stopped by ${e.type.toUpperCase()}`);
@@ -2596,56 +2636,156 @@
       }
     }
 
-    // Update Stopped Boss Arena Showdown!
+    // =========================================================================
+    // PERSPECTIVE-SHIFTED BOSS COURTYARD: INVADER SHOOTER <-> HACK & SLASH!
+    // =========================================================================
     if (boss && !boss.dead && bossTriggered) {
       boss.animT += dt;
       if (boss.flash > 0) boss.flash -= dt;
       if (boss.invuln > 0) boss.invuln -= dt;
 
-      boss.x += boss.vx * dt;
-      if (Math.abs(boss.x) > CORRIDOR_HALF - 1.5) boss.vx = -boss.vx;
-
-      if (boss.type === 'boss_pinocchio') {
-        boss.y = 1.8 + Math.sin(boss.animT * 2.8) * 0.65;
+      if (boss.phase === 'staggered') {
+        // STUNNED IN COURTYARD CENTER — CLOSE-UP HACK & SLASH WINDOW!
+        boss.staggerTimer -= rawDt;
+        boss.x += (0 - boss.x) * Math.min(1, dt * 2.5);
+        if (boss.staggerTimer <= 0) {
+          boss.phase = 'invader';
+          boss.z = boss.homeZ;
+          boss.timer = 1.1;
+          boss.invaderTimer = 1.6;
+          player.rushMeleeTimer = 0;
+          spawnInvaderSquad();
+          AudioFX.wind();
+          shake = 0.4;
+          addPopup2D(boss.x, 3.0, boss.z, 'INVADER WAVE!', '#38bdf8');
+          ui.phaseBanner.textContent = 'INVADER PHASE: WEAVE, SHOOT & PARRY!';
+          ui.phaseBanner.style.opacity = '1';
+          bannerTimer = 3.0;
+        }
       } else {
-        boss.vy -= 22 * dt;
-        boss.y += boss.vy * dt;
-        if (boss.y <= 0) { boss.y = 0; boss.vy = 0; }
-      }
+        // INVADER SHOOTER PHASE: Boss sweeps across top of courtyard!
+        boss.z += (boss.homeZ - boss.z) * Math.min(1, dt * 4);
+        boss.x += boss.vx * dt;
+        if (Math.abs(boss.x) > ARENA_HALF - 1.8) boss.vx = -boss.vx;
 
-      // Boss attacks designed specifically for crisp SIDEWAYS DASH dodging & INK SLASH counters!
-      boss.timer -= dt;
-      if (boss.timer <= 0) {
-        boss.timer = 1.55;
-        if (boss.type === 'boss_humpty') {
-          boss.vy = 10.5;
-          // Aimed yolk mortar + flank balls -> side-dash to dodge or ink-slash to parry back!
-          for (const sx of [-2.8, 0, 2.8]) {
-            projectiles.push({ type: 'yolk', x: boss.x, y: boss.y + 2.3, z: boss.z + 1.5, vx: sx + (player.x - boss.x) * 0.25, vy: 5.2, vz: 16, g: 11, r: 0.62, parried: false, life: 3, owner: boss });
-          }
-        } else if (boss.type === 'boss_pinocchio') {
-          for (const sx of [-3.4, 0, 3.4]) {
-            projectiles.push({ type: 'nose', x: boss.x, y: boss.y + 1.4, z: boss.z + 1.5, vx: sx + (player.x - boss.x) * 0.3, vy: -0.2, vz: 21, r: 0.52, parried: false, life: 3, owner: boss });
-          }
+        if (boss.type === 'boss_pinocchio') {
+          boss.y = 1.5 + Math.sin(boss.animT * 3.0) * 0.55;
         } else {
-          boss.vy = 9.0; AudioFX.wind();
-          for (const sx of [-3.2, 0, 3.2]) {
-            projectiles.push({ type: 'spade', x: boss.x, y: 1.4, z: boss.z + 1.5, vx: sx + (player.x - boss.x) * 0.3, vy: 0, vz: 19.5, r: 0.56, parried: false, life: 3, owner: boss });
+          boss.vy -= 22 * dt;
+          boss.y += boss.vy * dt;
+          if (boss.y <= 0) { boss.y = 0; boss.vy = 0; }
+        }
+
+        // Spawn marching Space-Invader storybook minions!
+        boss.invaderTimer -= dt;
+        if (boss.invaderTimer <= 0 && invaders.filter(m => !m.dead).length < 5) {
+          boss.invaderTimer = 4.6;
+          spawnInvaderSquad();
+        }
+
+        // Boss bullet-hell fan patterns!
+        boss.timer -= dt;
+        if (boss.timer <= 0) {
+          boss.timer = 1.65;
+          if (boss.type === 'boss_humpty') {
+            boss.vy = 9.0;
+            for (const sx of [-4.2, -1.8, 0, 1.8, 4.2]) {
+              projectiles.push({ type: 'yolk', x: boss.x, y: 1.35, z: boss.z + 1.8, vx: sx, vy: 0, vz: 14.5, r: 0.58, parried: false, life: 3.2, owner: boss });
+            }
+          } else if (boss.type === 'boss_pinocchio') {
+            for (const sx of [-3.6, 0, 3.6]) {
+              projectiles.push({ type: 'nose', x: boss.x, y: 1.3, z: boss.z + 1.8, vx: sx + (player.x - boss.x) * 0.28, vy: 0, vz: 20, r: 0.5, parried: false, life: 3, owner: boss });
+            }
+          } else {
+            boss.vy = 8.5; AudioFX.wind();
+            for (const sx of [-4.5, -2.0, 0, 2.0, 4.5]) {
+              projectiles.push({ type: 'spade', x: boss.x, y: 1.3, z: boss.z + 1.8, vx: sx, vy: 0, vz: 17.5, r: 0.54, parried: false, life: 3, owner: boss });
+            }
           }
+        }
+
+        // Telegraphed Floor Danger Lanes (Pinocchio Laser / Wolf Gale / Humpty Slam Strip -> ROLL out!)
+        boss.laneTimer -= dt;
+        if (boss.laneTimer <= 0) {
+          boss.laneTimer = 3.8;
+          const col = boss.type === 'boss_wolf' ? [0.35, 0.82, 1.0] : [1.0, 0.18, 0.22];
+          dangerLanes.push({
+            x: Math.max(-ARENA_HALF + 1.6, Math.min(ARENA_HALF - 1.6, player.x)),
+            w: 2.8,
+            zStart: boss.homeZ + 1.5,
+            zEnd: bossArenaZ - 1.5,
+            timer: 1.05,
+            blastTimer: 0.26,
+            blasted: false,
+            col,
+          });
         }
       }
     }
 
-    // Update Player Ink-Blade Waves in Boss Duel!
-    for (let i = bossWaves.length - 1; i >= 0; i--) {
-      const bw = bossWaves[i];
-      bw.life -= dt;
-      bw.x += bw.vx * dt; bw.z += bw.vz * dt;
-      if (bw.life <= 0) { bossWaves.splice(i, 1); continue; }
-      if (boss && !boss.dead && Math.hypot(boss.x - bw.x, boss.z - bw.z) < boss.radius + 1.1) {
-        hitBoss3D(1, bw.form.name + '!', bw.formIdx);
-        bossWaves.splice(i, 1);
+    // Update Telegraphed Floor Danger Lanes
+    for (let i = dangerLanes.length - 1; i >= 0; i--) {
+      const dl = dangerLanes[i];
+      if (!dl.blasted) {
+        dl.timer -= dt;
+        if (dl.timer <= 0) {
+          dl.blasted = true;
+          AudioFX.wind();
+          shake = 0.32;
+          if (bossTriggered && Math.abs(player.x - dl.x) < dl.w * 0.55) {
+            damagePlayer('Caught in the boss beam lane! Use ROLL');
+          }
+        }
+      } else {
+        dl.blastTimer -= dt;
+        if (dl.blastTimer <= 0) dangerLanes.splice(i, 1);
       }
+    }
+
+    // Update Space-Invader Storybook Minions
+    for (let i = invaders.length - 1; i >= 0; i--) {
+      const m = invaders[i];
+      if (m.dead) { invaders.splice(i, 1); continue; }
+      m.animT += dt;
+      if (m.flash > 0) m.flash -= dt;
+      m.x += m.vx * dt;
+      m.z += m.vz * dt;
+      if (Math.abs(m.x) > ARENA_HALF - 1.1) { m.vx = -m.vx; m.z += 0.7; }
+      // Minion reaches player line -> damages player unless slashed!
+      if (Math.hypot(m.x - player.x, m.z - player.z) < 1.55) {
+        m.dead = true;
+        damagePlayer('Overrun by storybook invaders!');
+      } else if (m.z > bossArenaZ + 2) {
+        m.dead = true;
+      }
+    }
+
+    // Update Auto-Fired 3D Ink Shurikens!
+    for (let i = shurikens.length - 1; i >= 0; i--) {
+      const s = shurikens[i];
+      s.life -= dt;
+      s.z += s.vz * dt;
+      if (s.life <= 0) { shurikens.splice(i, 1); continue; }
+
+      let consumed = false;
+      for (const m of invaders) {
+        if (!m.dead && Math.hypot(m.x - s.x, m.z - s.z) < m.radius + 0.65) {
+          m.hp--; m.flash = 0.12; consumed = true;
+          if (m.hp <= 0) {
+            m.dead = true; kills++; addCombo(); AudioFX.kill(m.type);
+            spawnInkDebris3D(m.x, 0.8, m.z, player.inkFormIdx, [0.95, 0.9, 0.8, 1]);
+            addBossStagger(12, m.x, 1.5, m.z);
+          }
+          break;
+        }
+      }
+      if (!consumed && boss && !boss.dead && Math.hypot(boss.x - s.x, boss.z - s.z) < boss.radius + 0.6) {
+        consumed = true;
+        boss.flash = 0.08;
+        hitBoss3D(0.28, '', 0, true);
+        addBossStagger(8, boss.x, boss.y + 1.5, boss.z);
+      }
+      if (consumed) shurikens.splice(i, 1);
     }
 
     // Update Projectiles
@@ -2658,9 +2798,9 @@
 
       if (!p.parried) {
         const d = Math.hypot(player.x - p.x, (player.y + 1.0) - p.y, player.z - p.z);
-        if (d < p.r + 1.35 && (player.dashTimer > 0 || player.furyActive > 0 || player.heliActive || player.slashAnim > 0)) {
-          p.parried = true; p.vz = -36; p.vy = 0.5; p.g = 0;
-          if (p.owner && !p.owner.dead) p.vx = (p.owner.x - p.x) * 2.5;
+        if (d < p.r + 1.45 && (player.furyActive > 0 || player.heliActive || player.slashAnim > 0)) {
+          p.parried = true; p.vz = -40; p.vy = 0.4; p.g = 0;
+          if (p.owner && !p.owner.dead) p.vx = (p.owner.x - p.x) * 2.6;
           addCombo(); AudioFX.parry();
           hitstop = 0.06; shake = 0.35; flashAlpha = 0.2; flashCol = '#38bdf8';
           addPopup2D(p.x, p.y + 1, p.z, 'PARRY!', '#38bdf8');
@@ -2673,8 +2813,10 @@
         for (const e of enemies) {
           if (!e.dead && Math.hypot(e.x - p.x, e.z - p.z) < e.radius + 1.1) { hitEnemy3D(e, true); hit = true; break; }
         }
-        if (!hit && boss && !boss.dead && bossTriggered && Math.hypot(boss.x - p.x, boss.z - p.z) < boss.radius + 1.2) {
-          hitBoss3D(1, 'PARRY COUNTER!', 2); hit = true;
+        if (!hit && boss && !boss.dead && bossTriggered && Math.hypot(boss.x - p.x, boss.z - p.z) < boss.radius + 1.3) {
+          hitBoss3D(1.5, 'PARRY BREAK!', 2, false);
+          addBossStagger(34, boss.x, boss.y + 2, boss.z);
+          hit = true;
         }
         if (hit) projectiles.splice(i, 1);
       }
@@ -2703,18 +2845,48 @@
       if (s.life <= 0) inkSlashes2D.splice(i, 1);
     }
 
-    // Camera tracking (Ghostrunner dynamic roll on Run; cinematic wide duel framing on Boss!)
-    const targetCamX = bossTriggered ? player.x * 0.35 : player.x * 0.56;
-    const targetCamY = bossTriggered ? player.y + 3.5 : player.y + 3.05;
-    const targetCamZ = bossTriggered ? player.z + 7.4 : player.z + 6.3;
-    const targetRoll = player.wallSide !== 0 ? -player.wallSide * 0.25 : -player.vx * 0.011;
-    const targetFov = player.dashTimer > 0 || player.sideDashTimer > 0 ? 78 : (slowMo < 0.7 ? 56 : 63);
+    // =========================================================================
+    // CINEMATIC PERSPECTIVE-SHIFT 3D CAMERA!
+    // Run Phase: Low behind-the-back Ghostrunner chase cam
+    // Boss Invader Phase: High overhead Top-Down 3D Space-Invaders Courtyard cam!
+    // Boss Staggered Phase: Dramatic low close-up Hack-and-Slash action cam!
+    // =========================================================================
+    let tCamX, tCamY, tCamZ, tLookY, tLookZ, tRoll, tFov;
+    if (!bossTriggered) {
+      tCamX = player.x * 0.56;
+      tCamY = player.y + 3.05;
+      tCamZ = player.z + 6.3;
+      tLookY = player.y + 1.9;
+      tLookZ = player.z - 12;
+      tRoll = player.wallSide !== 0 ? -player.wallSide * 0.25 : -player.vx * 0.011;
+      tFov = 63;
+    } else if (boss && boss.phase === 'staggered') {
+      // Swoop DOWN tight for close-up Hack-and-Slash Ink Finisher!
+      tCamX = player.x * 0.45 + Math.sin(elapsed * 2.5) * 0.9;
+      tCamY = 4.4;
+      tCamZ = boss.z + 9.2;
+      tLookY = 1.6;
+      tLookZ = boss.z;
+      tRoll = -player.vx * 0.008;
+      tFov = 68;
+    } else {
+      // SOAR HIGH OVERHEAD into Top-Down 3D Arcade Invader Shooter Perspective!
+      tCamX = player.x * 0.22;
+      tCamY = 18.2;
+      tCamZ = bossArenaZ + 3.8;
+      tLookY = 0.0;
+      tLookZ = bossArenaZ - 14.5;
+      tRoll = 0;
+      tFov = 58;
+    }
 
-    camX += (targetCamX - camX) * Math.min(1, rawDt * 10);
-    camY += (targetCamY - camY) * Math.min(1, rawDt * 9);
-    camZ += (targetCamZ - camZ) * Math.min(1, rawDt * 12);
-    camRoll += (targetRoll - camRoll) * Math.min(1, rawDt * 10);
-    camFov += (targetFov - camFov) * Math.min(1, rawDt * 10);
+    camX += (tCamX - camX) * Math.min(1, rawDt * 6.5);
+    camY += (tCamY - camY) * Math.min(1, rawDt * 5.2);
+    camZ += (tCamZ - camZ) * Math.min(1, rawDt * 6.5);
+    camLookY += (tLookY - camLookY) * Math.min(1, rawDt * 5.5);
+    camLookZ += (tLookZ - camLookZ) * Math.min(1, rawDt * 6.5);
+    camRoll += (tRoll - camRoll) * Math.min(1, rawDt * 9);
+    camFov += (tFov - camFov) * Math.min(1, rawDt * 7);
   }
 
   // =========================================================================
@@ -2738,10 +2910,9 @@
 
       const shkX = shake > 0.01 ? (Math.random() - 0.5) * shake : 0;
       const shkY = shake > 0.01 ? (Math.random() - 0.5) * shake : 0;
-      M4.perspective(projMat, (camFov * Math.PI) / 180, W / H, 0.25, 135);
+      M4.perspective(projMat, (camFov * Math.PI) / 180, W / H, 0.25, 145);
       const upX = Math.sin(camRoll), upY = Math.cos(camRoll);
-      const lookZ = bossTriggered && boss ? boss.z : camZ - 16;
-      M4.lookAt(viewMat, camX + shkX, camY + shkY, camZ, camX * 0.35, camY - 1.1, lookZ, upX, upY, 0);
+      M4.lookAt(viewMat, camX + shkX, camY + shkY, camZ, camX * 0.3, camLookY, camLookZ, upX, upY, 0);
       M4.mul(vpMat, projMat, viewMat);
 
       gl.uniformMatrix4fv(loc.uVP, false, vpMat);
@@ -2751,18 +2922,18 @@
       gl.uniform3f(loc.uAmbSky, themeSt.ambSky[0], themeSt.ambSky[1], themeSt.ambSky[2]);
       gl.uniform3f(loc.uAmbGround, themeSt.ambGnd[0], themeSt.ambGnd[1], themeSt.ambGnd[2]);
       gl.uniform3f(loc.uFogColor, themeSt.fog[0] + skyB * 0.5, themeSt.fog[1] + skyB * 0.5, themeSt.fog[2] + skyB * 0.5);
-      gl.uniform1f(loc.uFogDensity, themeSt.fogDensity);
+      gl.uniform1f(loc.uFogDensity, bossTriggered ? themeSt.fogDensity * 0.55 : themeSt.fogDensity);
 
-      // Flickering dark-alley streetlamps
+      // Flickering dark-alley / courtyard torchlights
       const flick = 0.92 + Math.sin(elapsed * 19) * 0.08;
-      const lampZ1 = Math.floor(camZ / 24) * 24 - 8;
-      const lampZ2 = lampZ1 - 24;
-      gl.uniform3f(loc.uPt1Pos, -CORRIDOR_HALF + 0.85, 4.4, lampZ1);
-      gl.uniform3f(loc.uPt1Col, themeSt.lampCol[0] * 1.65 * flick, themeSt.lampCol[1] * 1.65 * flick, themeSt.lampCol[2] * 1.65 * flick);
-      gl.uniform3f(loc.uPt2Pos, CORRIDOR_HALF - 0.85, 4.4, lampZ2);
-      gl.uniform3f(loc.uPt2Col, themeSt.lampCol[0] * 1.65, themeSt.lampCol[1] * 1.65, themeSt.lampCol[2] * 1.65);
+      const lampZ1 = bossTriggered ? bossArenaZ - 6 : Math.floor(camZ / 24) * 24 - 8;
+      const lampZ2 = bossTriggered ? bossArenaZ - 22 : lampZ1 - 24;
+      const lampHalf = bossTriggered ? ARENA_HALF : CORRIDOR_HALF;
+      gl.uniform3f(loc.uPt1Pos, -lampHalf + 0.85, 4.4, lampZ1);
+      gl.uniform3f(loc.uPt1Col, themeSt.lampCol[0] * 1.85 * flick, themeSt.lampCol[1] * 1.85 * flick, themeSt.lampCol[2] * 1.85 * flick);
+      gl.uniform3f(loc.uPt2Pos, lampHalf - 0.85, 4.4, lampZ2);
+      gl.uniform3f(loc.uPt2Col, themeSt.lampCol[0] * 1.85, themeSt.lampCol[1] * 1.85, themeSt.lampCol[2] * 1.85);
 
-      // Dynamic ink-slash combat light flash!
       const fxP = player ? player.x : 0, fyP = player ? player.y + 1.5 : 2, fzP = player ? player.z - 2 : camZ - 8;
       gl.uniform3f(loc.uFlashPos, fxP, fyP, fzP);
       gl.uniform3f(loc.uFlashCol, slashLight.col[0] * slashLight.intensity, slashLight.col[1] * slashLight.intensity, slashLight.col[2] * slashLight.intensity);
@@ -2770,33 +2941,39 @@
       const floorTex = TEX[themeSt.floorTex] || TEX.cobble;
       const wallTex = TEX[themeSt.wallTex] || TEX.castleWall;
 
-      // 1. Dark Wet 3D Floors
+      // 1. Dark Wet 3D Floors & Boss Courtyard Rune Ring!
       for (const s of segments) {
-        if (s.zStart < camZ - 115 || s.zEnd > camZ + 18) continue;
+        if (s.zStart < camZ - 125 || s.zEnd > camZ + 24) continue;
         const len = s.zStart - s.zEnd, midZ = (s.zStart + s.zEnd) * 0.5;
         const w = s.xMax - s.xMin, midX = (s.xMin + s.xMax) * 0.5;
         draw3D(MESH.box, floorTex, midX, s.y - 0.6, midZ, 0, 0, 0, w, 1.2, len, [0.92, 0.94, 0.98, 1], [w * 0.42, len * 0.34], 54, 0.88);
-        if (s.checkpoint) {
+        if (s.checkpoint && !s.isArena) {
           draw3D(MESH.box, TEX.white, midX, s.y + 0.03, s.zStart - 1.5, 0, 0, 0, w * 0.92, 0.07, 0.35, [0.22, 0.75, 0.98, 0.85], [1, 1], 8, 0, 1);
+        }
+        if (s.isArena) {
+          // Glowing ritual stone perimeter & center circle in the Boss Courtyard!
+          draw3D(MESH.box, TEX.white, -ARENA_HALF + 0.2, 0.03, midZ, 0, 0, 0, 0.22, 0.05, len - 2, [0.95, 0.25, 0.25, 0.55], [1, 1], 8, 0, 1);
+          draw3D(MESH.box, TEX.white,  ARENA_HALF - 0.2, 0.03, midZ, 0, 0, 0, 0.22, 0.05, len - 2, [0.95, 0.25, 0.25, 0.55], [1, 1], 8, 0, 1);
+          draw3D(MESH.cyl, TEX.white, 0, 0.04, bossArenaZ - 13.5, 0, elapsed * 0.4, 0, 6.8, 0.05, 6.8, [0.96, 0.62, 0.2, 0.38], [1, 1], 8, 0, 1);
         }
       }
 
-      // 2. Towering Dark Photorealistic Masonry Walls + Iron Streetlamp Brackets
+      // 2. Towering Dark Photorealistic Masonry Walls (flared wider around the Boss Courtyard!)
       const wallBaseZ = Math.floor(camZ / 24) * 24;
       for (let i = -1; i <= 5; i++) {
         const wz = wallBaseZ - i * 24;
-        draw3D(MESH.box, wallTex, -CORRIDOR_HALF - 1.2, 9.0, wz, 0, 0, 0, 2.4, 26, 24, [0.85, 0.88, 0.94, 1], [3.5, 3.5], 40, 0.65);
-        draw3D(MESH.box, wallTex,  CORRIDOR_HALF + 1.2, 9.0, wz, 0, 0, 0, 2.4, 26, 24, [0.85, 0.88, 0.94, 1], [3.5, 3.5], 40, 0.65);
-        // Protruding gothic pilasters & wall-mounted vintage iron lanterns
-        draw3D(MESH.box, wallTex, -CORRIDOR_HALF + 0.2, 8.0, wz - 6, 0, 0, 0, 0.95, 24, 1.35, [0.76, 0.8, 0.86, 1], [0.5, 4], 32, 0.5);
-        draw3D(MESH.box, wallTex,  CORRIDOR_HALF - 0.2, 8.0, wz - 6, 0, 0, 0, 0.95, 24, 1.35, [0.76, 0.8, 0.86, 1], [0.5, 4], 32, 0.5);
+        const inBossZone = currentStageIdx !== 3 && wz <= bossArenaZ + 6;
+        const wHalf = inBossZone ? ARENA_HALF : CORRIDOR_HALF;
+        const wH = inBossZone ? 10 : 26; // Lower battlements around courtyard so overhead camera sees clearly!
+        const wY = inBossZone ? 4.2 : 9.0;
+        draw3D(MESH.box, wallTex, -wHalf - 1.2, wY, wz, 0, 0, 0, 2.4, wH, 24, [0.85, 0.88, 0.94, 1], [3.5, inBossZone ? 1.4 : 3.5], 40, 0.65);
+        draw3D(MESH.box, wallTex,  wHalf + 1.2, wY, wz, 0, 0, 0, 2.4, wH, 24, [0.85, 0.88, 0.94, 1], [3.5, inBossZone ? 1.4 : 3.5], 40, 0.65);
         const side = i % 2 === 0 ? -1 : 1;
-        const lx = side * (CORRIDOR_HALF - 0.55);
-        draw3D(MESH.box, TEX.white, side * (CORRIDOR_HALF - 0.25), 4.75, wz - 6, 0, 0, 0, 0.6, 0.1, 0.1, [0.1, 0.11, 0.14, 1]);
-        draw3D(MESH.sphere, TEX.white, lx, 4.4, wz - 6, 0, 0, 0, 0.44, 0.6, 0.44, [themeSt.lampCol[0], themeSt.lampCol[1], themeSt.lampCol[2], 1], [1, 1], 8, 0, 1);
+        const lx = side * (wHalf - 0.55);
+        draw3D(MESH.sphere, TEX.white, lx, 4.2, wz - 6, 0, 0, 0, 0.48, 0.64, 0.48, [themeSt.lampCol[0], themeSt.lampCol[1], themeSt.lampCol[2], 1], [1, 1], 8, 0, 1);
       }
 
-      // 3. Overhead Viaduct Stone Arches & Dark Brass Clockwork Gears
+      // 3. Overhead Viaduct Stone Arches (only in Run corridor)
       for (const a of arches) {
         if (a.z < camZ - 115 || a.z > camZ + 12) continue;
         draw3D(MESH.box, wallTex, 0, 9.8, a.z, 0, 0, 0, CORRIDOR_HALF * 2 + 1, 1.9, 1.9, [0.72, 0.76, 0.82, 1], [2.5, 0.6], 28, 0.45);
@@ -2819,87 +2996,98 @@
         draw3D(MESH.cyl, TEX.white, v.x, 3.0, v.z, 0, elapsed * 3, 0, v.r * 1.4, 7.0, v.r * 1.4, [0.42, 0.8, 1.0, 0.2], [1, 1], 8, 0, 1);
       }
 
-      // 6. 3D Projectiles & Boss Ink-Blade Waves
+      // 6. Boss Telegraphed Danger Lanes on the Courtyard Floor!
+      for (const dl of dangerLanes) {
+        const len = Math.abs(dl.zEnd - dl.zStart);
+        const midZ = (dl.zStart + dl.zEnd) * 0.5;
+        const alpha = dl.blasted ? 0.82 : (0.22 + Math.sin(elapsed * 26) * 0.14);
+        const h = dl.blasted ? 2.4 : 0.08;
+        draw3D(MESH.box, TEX.white, dl.x, h * 0.5 + 0.03, midZ, 0, 0, 0, dl.w, h, len, [dl.col[0], dl.col[1], dl.col[2], alpha], [1, 1], 8, 0, 1);
+      }
+
+      // 7. 3D Projectiles & Spinning Ink Shurikens!
       for (const p of projectiles) {
         const col = p.parried ? [0.22, 0.78, 1.0, 1]
           : p.type === 'yolk' ? [0.98, 0.68, 0.1, 1]
           : p.type === 'nose' ? [0.88, 0.54, 0.22, 1]
           : [0.96, 0.18, 0.22, 1];
-        if (p.type === 'nose') draw3D(MESH.cyl, TEX.white, p.x, p.y, p.z, Math.PI / 2, 0, 0, 0.22, 1.6, 0.22, col, [1, 1], 24, 0.6, 1);
+        if (p.type === 'nose') draw3D(MESH.cyl, TEX.white, p.x, p.y, p.z, Math.PI / 2, 0, 0, 0.24, 1.7, 0.24, col, [1, 1], 24, 0.6, 1);
         else draw3D(MESH.sphere, TEX.white, p.x, p.y, p.z, 0, 0, 0, p.r * 2, p.r * 2, p.r * 2, col, [1, 1], 32, 0.8, 1);
       }
-      for (const bw of bossWaves) {
-        // Glowing crescent ink-blade projectile tearing toward the boss!
-        draw3D(MESH.box, TEX.white, bw.x, bw.y, bw.z, 0, 0, Math.sin(elapsed * 30) * 0.4, 2.2, 0.24, 0.8, [bw.form.glow[0], bw.form.glow[1], bw.form.glow[2], 0.95], [1, 1], 8, 0, 1);
-        draw3D(MESH.box, TEX.white, bw.x, bw.y, bw.z + 0.15, 0, 0, Math.sin(elapsed * 30) * 0.4, 1.8, 0.14, 0.5, [0.05, 0.06, 0.09, 0.95], [1, 1], 8, 0, 1);
+      for (const s of shurikens) {
+        // Spinning 3D Ink Shuriken Star!
+        draw3D(MESH.box, TEX.white, s.x, s.y, s.z, 0, elapsed * 24, 0, 0.75, 0.12, 0.75, [s.col[0], s.col[1], s.col[2], 0.95], [1, 1], 8, 0, 1);
+        draw3D(MESH.box, TEX.white, s.x, s.y, s.z, 0, elapsed * 24 + Math.PI * 0.25, 0, 0.75, 0.12, 0.75, [0.06, 0.07, 0.1, 0.95], [1, 1], 8, 0, 1);
       }
 
-      // 7. 3D Tumbling Ink & Storybook Debris
+      // 8. 3D Tumbling Ink & Storybook Debris
       for (const d of debris) {
         draw3D(MESH.box, TEX.white, d.x, d.y, d.z, d.rx, d.ry, 0, d.size, d.size, d.size, d.color, [1, 1], 32, 0.5);
       }
 
-      // 8. Breakable 3D Glass Barriers
+      // 9. Breakable 3D Glass Barriers
       for (const g of glasses) {
         if (g.broken || g.z < camZ - 95 || g.z > camZ + 6) continue;
         draw3D(MESH.box, TEX.white, g.x, g.y, g.z, 0, 0, 0, g.w, g.h, 0.14, [0.52, 0.82, 1.0, 0.3], [1, 1], 64, 1.0);
       }
 
-      // 9. EXPRESSIVE CARTOONY CLASSIC CHILDREN'S CHARACTERS (Zero Blockiness — Rich Animated Cartoons in Dark 3D Space!)
-      // Sort back-to-front by Z for clean alpha blending
+      // 10. EXPRESSIVE CARTOONY CHARACTERS (Run Enemies + Space-Invader Minions + Boss!)
       const visibleChars = [];
-      for (const e of enemies) if (!e.dead && e.z > camZ - 105 && e.z < camZ + 5) visibleChars.push({ obj: e, isBoss: false });
-      if (boss && !boss.dead && boss.z > camZ - 115) visibleChars.push({ obj: boss, isBoss: true });
+      for (const e of enemies) if (!e.dead && e.z > camZ - 105 && e.z < camZ + 5) visibleChars.push({ obj: e, isBoss: false, isInv: false });
+      for (const m of invaders) if (!m.dead) visibleChars.push({ obj: m, isBoss: false, isInv: true });
+      if (boss && !boss.dead && boss.z > camZ - 115) visibleChars.push({ obj: boss, isBoss: true, isInv: false });
       visibleChars.sort((a, b) => a.obj.z - b.obj.z);
+
+      // Pitch billboard slightly toward camera when in Top-Down Invader view so cartoon characters stay ultra-readable!
+      const billboardPitch = bossTriggered && boss && boss.phase === 'invader' ? -0.45 : 0;
 
       for (const item of visibleChars) {
         const e = item.obj;
-        const sc = item.isBoss ? 5.2 : (e.type === 'wolf' || e.type === 'humpty' ? 3.2 : 2.85);
+        const sc = item.isBoss ? 5.6 : item.isInv ? 2.55 : (e.type === 'wolf' || e.type === 'humpty' ? 3.2 : 2.85);
         const squash = 1 + Math.sin(e.animT * (e.type === 'gingerbread' ? 14 : 6)) * 0.06;
-        const tilt = e.type === 'gingerbread' ? Math.sin(e.animT * 14) * 0.14 : Math.sin(e.animT * 4) * 0.05;
-        // Soft filled 3D ground contact shadow
-        draw3D(MESH.disk, TEX.white, e.x, 0.03, e.z, 0, 0, 0, sc * 0.62, 1, sc * 0.62, [0, 0, 0, 0.55], [1, 1], 4, 0, 1);
+        const tilt = item.isBoss && e.phase === 'staggered' ? Math.sin(elapsed * 22) * 0.16
+          : e.type === 'gingerbread' ? Math.sin(e.animT * 14) * 0.14 : Math.sin(e.animT * 4) * 0.05;
+        draw3D(MESH.disk, TEX.white, e.x, 0.03, e.z, 0, 0, 0, sc * 0.62, 1, sc * 0.62, [0, 0, 0, 0.58], [1, 1], 4, 0, 1);
 
-        // Pinocchio red sniper laser beam!
         if (e.type === 'pinocchio' && e.state === 'aim') {
           draw3D(MESH.cyl, TEX.white, e.x, e.y + 1.8, e.z + 10, Math.PI / 2, 0, 0, 0.06, 20, 0.06, [1.0, 0.15, 0.18, 0.85], [1, 1], 8, 0, 1);
         }
-        // Wolf swirling Huff & Puff wind gust cone!
         if (e.type === 'wolf' && e.state === 'blow') {
           draw3D(MESH.cyl, TEX.white, e.x, e.y + 1.4, e.z + 5.2, Math.PI / 2, elapsed * 8, 0, 2.0, 9.5, 2.0, [0.7, 0.9, 1.0, 0.22], [1, 1], 8, 0, 1);
         }
 
-        // Render expressive high-res cartoon sprite standing upright in 3D depth!
-        const tint = e.flash > 0 ? [1.3, 1.2, 0.9, 1] : [1, 1, 1, 1];
+        const tint = item.isBoss && e.phase === 'staggered'
+          ? [1.15, 1.05, 0.65, 1]
+          : (e.flash > 0 ? [1.35, 1.25, 0.9, 1] : [1, 1, 1, 1]);
         gl.depthMask(false);
-        draw3D(MESH.quad, getCartoonTexFor(e), e.x, e.y + sc * 0.46, e.z, 0, 0, tilt, sc / squash, sc * squash, 1, tint, [1, 1], 4, 0, 1);
+        draw3D(MESH.quad, getCartoonTexFor(e), e.x, e.y + sc * 0.45, e.z, billboardPitch, 0, tilt, sc / squash, sc * squash, 1, tint, [1, 1], 4, 0, 1);
         gl.depthMask(true);
       }
 
-      // 10. FLUID 60 FPS STICK-FIGURE HERO + SIDE-DASH INK AFTERIMAGES!
+      // 11. FLUID 60 FPS STICK-FIGURE HERO + DODGE-ROLL AFTERIMAGES!
       if (player && gameState !== 'title') {
         updateFluidStickHero60FPS(player, Math.min(rawDt, 0.035) * slowMo, elapsed);
         const fl = getFloorAt(player.x, player.z);
         if (fl) {
-          const shScale = Math.max(0.45, 1.4 - player.y * 0.14);
-          draw3D(MESH.disk, TEX.white, player.x, fl.y + 0.03, player.z, 0, 0, 0, shScale, 1, shScale, [0, 0, 0, 0.56], [1, 1], 4, 0, 1);
+          const shScale = Math.max(0.45, 1.45 - player.y * 0.14);
+          draw3D(MESH.disk, TEX.white, player.x, fl.y + 0.03, player.z, 0, 0, 0, shScale, 1, shScale, [0, 0, 0, 0.58], [1, 1], 4, 0, 1);
         }
+        const hScale = bossTriggered && boss && boss.phase === 'invader' ? 3.2 : 2.8;
         gl.depthMask(false);
         for (const ai of player.afterimages) {
-          draw3D(MESH.quad, heroTex, ai.x, ai.y + 1.32, ai.z + 0.05, 0, 0, 0, 2.8, 2.8, 1, [0.35, 0.82, 1.0, ai.a * 0.55], [1, 1], 4, 0, 1);
+          draw3D(MESH.quad, heroTex, ai.x, ai.y + hScale * 0.47, ai.z + 0.05, billboardPitch, 0, 0, hScale, hScale, 1, [0.35, 0.82, 1.0, ai.a * 0.55], [1, 1], 4, 0, 1);
         }
         const blink = player.invuln > 0 && player.sideDashTimer <= 0 && Math.floor(elapsed * 18) % 2 === 0 ? 0.48 : 1.0;
-        draw3D(MESH.quad, heroTex, player.x, player.y + 1.32, player.z, 0, 0, 0, 2.8, 2.8, 1, [1, 1, 1, blink], [1, 1], 4, 0, 1);
+        draw3D(MESH.quad, heroTex, player.x, player.y + hScale * 0.47, player.z, billboardPitch, 0, 0, hScale, hScale, 1, [1, 1, 1, blink], [1, 1], 4, 0, 1);
         gl.depthMask(true);
       }
     }
 
     // =========================================================================
-    // 2D FOREGROUND FX: RAIN, 3D LOCK-ON RETICLE, 5 LIVING INK SLASH FORMS!
+    // 2D FOREGROUND FX: RAIN, BOSS PARRY/STAGGER PROMPTS & 5 LIVING INK FORMS!
     // =========================================================================
     fx.clearRect(0, 0, W, H);
 
-    // Rain streaks
     if (themeSt.rain > 0.15) {
       fx.save();
       fx.strokeStyle = 'rgba(195, 220, 255, 0.34)';
@@ -2912,23 +3100,18 @@
     }
 
     if (gameState === 'playing' && player) {
-      // Run Phase Lock-On Indicator (shows what DASH will slice / grapple / parry!)
-      const lock = findRunTarget();
-      if (lock) {
-        const o = lock.obj;
-        const ly = lock.kind === 'grapple' ? o.y : (o.y + 1.45);
-        const sp = M4.project(vpMat, o.x, ly, o.z);
-        if (sp && sp.x > 12 && sp.x < W - 12 && sp.y > 45 && sp.y < H - 45) {
-          const col = lock.kind === 'grapple' ? '#fde047' : lock.kind === 'proj' ? '#38bdf8' : '#ef4444';
-          const lbl = lock.kind === 'grapple' ? 'DASH GRAPPLE' : lock.kind === 'proj' ? 'DASH PARRY' : 'DASH SLICE';
-          fx.save(); fx.translate(sp.x, sp.y); fx.rotate(elapsed * 3.8);
-          fx.strokeStyle = '#ffffff'; fx.lineWidth = 4.5; fx.strokeRect(-18, -18, 36, 36);
-          fx.strokeStyle = col; fx.lineWidth = 2.4; fx.strokeRect(-18, -18, 36, 36);
+      // In Boss Arena, highlight the stunned Boss with a pulsing HACK & SLASH reticle!
+      if (bossTriggered && boss && !boss.dead && boss.phase === 'staggered') {
+        const sp = M4.project(vpMat, boss.x, boss.y + 2.2, boss.z);
+        if (sp) {
+          fx.save(); fx.translate(sp.x, sp.y); fx.rotate(elapsed * 5);
+          fx.strokeStyle = '#ffffff'; fx.lineWidth = 5; fx.strokeRect(-26, -26, 52, 52);
+          fx.strokeStyle = '#facc15'; fx.lineWidth = 2.8; fx.strokeRect(-26, -26, 52, 52);
           fx.restore();
           fx.save();
-          fx.font = '900 10.5px "Marker Felt", system-ui, sans-serif'; fx.textAlign = 'center';
-          fx.strokeStyle = '#07090e'; fx.lineWidth = 3.5; fx.strokeText(lbl, sp.x, sp.y - 26);
-          fx.fillStyle = col; fx.fillText(lbl, sp.x, sp.y - 26);
+          fx.font = '900 12px "Marker Felt", system-ui, sans-serif'; fx.textAlign = 'center';
+          fx.strokeStyle = '#07090e'; fx.lineWidth = 4; fx.strokeText('HACK & SLASH!', sp.x, sp.y - 36);
+          fx.fillStyle = '#facc15'; fx.fillText('HACK & SLASH!', sp.x, sp.y - 36);
           fx.restore();
         }
       }
@@ -2944,13 +3127,11 @@
         fx.lineCap = 'round';
 
         if (f.style === 'crescent') {
-          // Bold Sumi-e Japanese calligraphy crescent stroke
           fx.strokeStyle = f.accent; fx.lineWidth = 22 * t;
           fx.beginPath(); fx.arc(0, 28, 92, -2.35, -0.65); fx.stroke();
           fx.strokeStyle = f.primary; fx.lineWidth = 11 * t;
           fx.beginPath(); fx.arc(0, 28, 92, -2.3, -0.7); fx.stroke();
         } else if (f.style === 'splash') {
-          // Explosive Crimson Ink Splash tendrils!
           fx.strokeStyle = f.accent; fx.lineWidth = 16 * t;
           fx.beginPath(); fx.moveTo(-110, 42); fx.quadraticCurveTo(0, -44, 115, -24); fx.stroke();
           fx.strokeStyle = f.primary; fx.lineWidth = 7 * t; fx.stroke();
@@ -2960,19 +3141,15 @@
             fx.beginPath(); fx.ellipse(Math.cos(a) * 58 * (1.2 - t), Math.sin(a) * 44 * (1.2 - t), 14 * t, 6 * t, a, 0, Math.PI * 2); fx.fill();
           }
         } else if (f.style === 'cross') {
-          // Rapid Graphite Double-X Cross-Hatch!
           fx.strokeStyle = f.accent; fx.lineWidth = 14 * t;
           fx.beginPath(); fx.moveTo(-92, -62); fx.lineTo(92, 62); fx.moveTo(92, -62); fx.lineTo(-92, 62); fx.stroke();
           fx.strokeStyle = f.primary; fx.lineWidth = 6 * t; fx.stroke();
         } else if (f.style === 'tendril') {
-          // Whipping Liquid-Ink Tendrils & Ring!
           fx.strokeStyle = f.accent; fx.lineWidth = 12 * t;
           fx.beginPath(); fx.arc(0, 0, 68 * (1.3 - t * 0.4), 0, Math.PI * 2); fx.stroke();
           fx.strokeStyle = f.primary; fx.lineWidth = 6 * t;
-          fx.beginPath();
-          fx.moveTo(-105, 18); fx.bezierCurveTo(-40, -65, 40, 65, 105, -18); fx.stroke();
+          fx.beginPath(); fx.moveTo(-105, 18); fx.bezierCurveTo(-40, -65, 40, 65, 105, -18); fx.stroke();
         } else {
-          // Ink Lotus Storm Starburst!
           for (let k = 0; k < 5; k++) {
             fx.rotate(Math.PI * 0.4);
             fx.strokeStyle = f.accent; fx.lineWidth = 14 * t;
@@ -2982,7 +3159,6 @@
         }
         fx.restore();
 
-        // Flying spattered ink droplets for every form!
         fx.save();
         fx.globalAlpha = t;
         for (let di = 0; di < s.drops.length; di++) {
@@ -2993,7 +3169,6 @@
         fx.restore();
       }
 
-      // Comic Kill Callouts
       for (const p of popups2D) {
         fx.save();
         fx.globalAlpha = Math.min(1, p.life * 2);
@@ -3003,13 +3178,6 @@
         fx.restore();
       }
 
-      // Slow-Mo Vignette
-      if (slowMo < 0.85) {
-        const vg = fx.createRadialGradient(W / 2, H / 2, W * 0.22, W / 2, H / 2, H * 0.72);
-        vg.addColorStop(0, 'rgba(14,165,233,0)');
-        vg.addColorStop(1, `rgba(14,116,184,${(1 - slowMo) * 0.56})`);
-        fx.fillStyle = vg; fx.fillRect(0, 0, W, H);
-      }
       if (player.furyActive > 0) {
         const fg = fx.createRadialGradient(W / 2, H / 2, W * 0.28, W / 2, H / 2, H * 0.72);
         fg.addColorStop(0, 'rgba(220,38,38,0)');
@@ -3042,28 +3210,22 @@
     el.addEventListener('pointercancel', up);
   }
 
-  // RUN PHASE: Pure Ghostrunner Two-Thumb Controls (Left: L/R; Right: Jump/Heli + Dash)
+  // RUN PHASE: Pure Wall-Runner (Left: L/R; Right: Jump/Heli — NO Dash!)
   bindHoldButton(ui.btnLeft,  () => { touchState.left = true; },  () => { touchState.left = false; });
   bindHoldButton(ui.btnRight, () => { touchState.right = true; }, () => { touchState.right = false; });
   bindHoldButton(ui.btnJump,  () => { touchState.jump = true; doJump(); }, () => { touchState.jump = false; });
-  bindHoldButton(ui.btnDash,  () => {
-    touchState.dashHold = true;
-    if (player && player.focus > 8) AudioFX.slowIn();
-  }, () => {
-    if (touchState.dashHold) { touchState.dashHold = false; executeRunDash(); }
-  });
 
-  // BOSS DUEL PHASE: Stopped Arena Sideways Dash + Ink Slash Attack!
-  bindHoldButton(ui.btnBossLeft,   () => executeBossSideDash(-1), () => {});
-  bindHoldButton(ui.btnBossRight,  () => executeBossSideDash(1),  () => {});
-  bindHoldButton(ui.btnBossJump,   () => doJump(),                () => {});
-  bindHoldButton(ui.btnBossAttack, () => executeBossInkAttack(),  () => {});
+  // BOSS ARENA PHASE: Overhead Invader Weave L/R + Dodge Roll + Hack-and-Slash / Parry!
+  bindHoldButton(ui.btnBossLeft,   () => { touchState.left = true; },  () => { touchState.left = false; });
+  bindHoldButton(ui.btnBossRight,  () => { touchState.right = true; }, () => { touchState.right = false; });
+  bindHoldButton(ui.btnBossRoll,   () => executeBossRoll(0), () => {});
+  bindHoldButton(ui.btnBossAttack, () => executeBossSlash(), () => {});
 
   ui.btnFury.addEventListener('pointerdown', (e) => {
     e.preventDefault(); e.stopPropagation(); AudioFX.init(); activateFury();
   });
 
-  // Desktop Keyboard (Seamlessly maps to both Run Phase & Boss Duel!)
+  // Desktop Keyboard
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     const firstPress = !keys[k];
@@ -3074,21 +3236,15 @@
     if (gameState === 'dead' && (k === ' ' || k === 'enter')) { respawnAtCheckpoint(); return; }
     if (gameState !== 'playing' || !player) return;
 
-    if (k === 'w' || k === 'arrowup') { if (firstPress) doJump(); }
-    else if (k === 'e' || k === 'f') activateFury();
+    if (k === 'e' || k === 'f') activateFury();
     else if (bossTriggered) {
-      if ((k === 'a' || k === 'arrowleft') && firstPress) executeBossSideDash(-1);
-      else if ((k === 'd' || k === 'arrowright') && firstPress) executeBossSideDash(1);
-      else if ((k === ' ' || k === 'j' || k === 'shift') && firstPress) executeBossInkAttack();
+      if ((k === 'shift' || k === 'k') && firstPress) executeBossRoll(0);
+      else if ((k === ' ' || k === 'j' || k === 'w' || k === 'arrowup') && firstPress) executeBossSlash();
     } else {
-      if (k === ' ' && firstPress) executeRunDash();
+      if ((k === 'w' || k === 'arrowup' || k === ' ') && firstPress) doJump();
     }
   });
-  window.addEventListener('keyup', (e) => {
-    const k = e.key.toLowerCase();
-    keys[k] = false;
-    if (k === 'shift' && gameState === 'playing' && !bossTriggered) executeRunDash();
-  });
+  window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
   // =========================================================================
   // HUD & UI FLOW
@@ -3102,7 +3258,19 @@
     if (gameState !== 'playing' || !player) return;
     ui.hudStage.textContent = STAGES[currentStageIdx].name;
     ui.hudHearts.textContent = ghostMode ? '1-HIT' : '♥'.repeat(Math.max(0, player.hp)) + '♡'.repeat(Math.max(0, player.maxHp - player.hp));
-    ui.hudFocus.style.width = `${Math.round(player.focus)}%`;
+
+    if (!bossTriggered) {
+      const wallPct = player.wallSide !== 0
+        ? Math.round((player.wallTimer / 0.55) * 100)
+        : Math.round((1 - Math.min(1, player.wallCd / 1.25)) * 100);
+      ui.hudFocus.style.width = `${wallPct}%`;
+      ui.hudFocus.style.background = player.wallCd > 0 ? '#64748b' : '#38bdf8';
+    } else {
+      const rollPct = Math.round((1 - Math.min(1, player.sideDashCd / 0.32)) * 100);
+      ui.hudFocus.style.width = `${rollPct}%`;
+      ui.hudFocus.style.background = '#38bdf8';
+    }
+
     ui.hudFury.style.width = `${Math.round(player.furyActive > 0 ? (player.furyActive / 5.5) * 100 : player.fury)}%`;
     ui.hudDist.textContent = bossTriggered ? 'BOSS' : `${maxDist}m`;
 
@@ -3115,6 +3283,17 @@
     if (boss && bossTriggered && !boss.dead) {
       ui.bossHud.classList.remove('hidden');
       ui.bossHp.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+      if (boss.phase === 'staggered') {
+        ui.bossPhaseLbl.textContent = 'STAGGERED! HACK & SLASH!';
+        ui.bossPhaseLbl.style.color = '#facc15';
+        ui.bossStagger.style.width = `${Math.round((boss.staggerTimer / 3.6) * 100)}%`;
+        ui.bossAtkLbl.textContent = 'RUSH!';
+      } else {
+        ui.bossPhaseLbl.textContent = 'INVADER PHASE';
+        ui.bossPhaseLbl.style.color = '#38bdf8';
+        ui.bossStagger.style.width = `${Math.round((boss.stagger / boss.staggerMax) * 100)}%`;
+        ui.bossAtkLbl.textContent = 'SLASH';
+      }
     } else {
       ui.bossHud.classList.add('hidden');
     }
@@ -3124,6 +3303,10 @@
     AudioFX.init();
     buildStage(idx);
     gameState = 'playing';
+    if (idx < 3 && window.location && window.location.search.includes('boss=1')) {
+      player.z = bossArenaZ - 3;
+      player.checkpointZ = bossArenaZ - 4.2;
+    }
     ui.overlayTitle.classList.add('hidden');
     ui.overlayDead.classList.add('hidden');
     ui.overlayClear.classList.add('hidden');
@@ -3131,7 +3314,7 @@
     ui.hud.classList.remove('hidden');
     ui.hudInkForm.classList.add('hidden');
     ui.phaseBanner.classList.remove('hidden');
-    ui.phaseBanner.textContent = 'GHOSTRUNNER FLOW: STEER + WALL-RUN + DASH';
+    ui.phaseBanner.textContent = 'WALL-RUNNER: WEAVE, JUMP & HELI-GLIDE TO THE BOSS!';
     ui.phaseBanner.style.opacity = '1';
     syncControlDeck();
   }
