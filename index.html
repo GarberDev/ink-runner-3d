@@ -1831,7 +1831,8 @@
       vx: 0, vy: 0, vz: -15.5,
       grounded: true,
       wallSide: 0,
-      wallTimer: 1.15,
+      wallTimer: 0,
+      wallCd: 0,
       dashTimer: 0,
       sideDashTimer: 0,
       sideDashDir: 0,
@@ -2300,7 +2301,8 @@
       player.vx = -player.wallSide * 9.8;
       player.vy = 13.8;
       player.wallSide = 0;
-      player.wallTimer = 0.2;
+      player.wallTimer = 0;
+      player.wallCd = 1.25;
       player.flipSpin = 1.0; // Smooth 60fps wall-kick somersault!
       AudioFX.jump();
     } else if (player.grounded || player.coyote > 0) {
@@ -2380,6 +2382,7 @@
     if (player.flipSpin > 0) player.flipSpin = Math.max(0, player.flipSpin - rawDt * 2.4);
     if (player.landSquash > 0) player.landSquash = Math.max(0, player.landSquash - rawDt * 6.5);
     if (player.sideDashCd > 0) player.sideDashCd -= rawDt;
+    if (player.wallCd > 0) player.wallCd = Math.max(0, player.wallCd - dt);
 
     // =========================================================================
     // RUN PHASE vs STOPPED BOSS DUEL MOVEMENT
@@ -2426,8 +2429,14 @@
 
     if (player.wallSide !== 0 && !bossTriggered) {
       player.wallTimer -= dt;
-      player.vy = Math.max(player.vy, -1.0);
-      if (player.wallTimer <= 0) player.wallSide = 0;
+      player.vy = Math.max(player.vy - 9.0 * dt, -2.2);
+      if (player.wallTimer <= 0) {
+        // Wall-run expired: peel off wall and trigger cooldown!
+        player.vx = -player.wallSide * 4.2;
+        player.wallSide = 0;
+        player.wallTimer = 0;
+        player.wallCd = 1.25;
+      }
     } else if (player.heliActive) {
       player.vy = Math.max(player.vy - 6.5 * dt, -2.6);
       AudioFX.heliTick();
@@ -2449,22 +2458,29 @@
     player.y += player.vy * dt;
     player.z += player.vz * dt;
 
-    // Corridor Walls & Auto 3D Wall-Run!
+    // Corridor Walls & Auto 3D Wall-Run (0.55s max duration + 1.25s cooldown!)
     const wallLim = CORRIDOR_HALF - 0.55;
     if (player.x <= -wallLim) {
       player.x = -wallLim;
-      if (!bossTriggered && !player.grounded && player.y > 0.25 && player.wallTimer > -0.2) {
-        if (player.wallSide !== -1) { player.wallSide = -1; player.wallTimer = 1.2; player.vy = Math.max(player.vy, 3.4); }
+      if (!bossTriggered && !player.grounded && player.y > 0.3 && player.wallSide === 0 && player.wallCd <= 0) {
+        player.wallSide = -1;
+        player.wallTimer = 0.55;
+        player.vy = Math.max(player.vy, 2.2);
       }
       if (player.vx < 0) player.vx = 0;
     } else if (player.x >= wallLim) {
       player.x = wallLim;
-      if (!bossTriggered && !player.grounded && player.y > 0.25 && player.wallTimer > -0.2) {
-        if (player.wallSide !== 1) { player.wallSide = 1; player.wallTimer = 1.2; player.vy = Math.max(player.vy, 3.4); }
+      if (!bossTriggered && !player.grounded && player.y > 0.3 && player.wallSide === 0 && player.wallCd <= 0) {
+        player.wallSide = 1;
+        player.wallTimer = 0.55;
+        player.vy = Math.max(player.vy, 2.2);
       }
       if (player.vx > 0) player.vx = 0;
-    } else {
+    } else if (player.wallSide !== 0) {
+      // Steered away from wall mid-run -> start cooldown!
       player.wallSide = 0;
+      player.wallTimer = 0;
+      player.wallCd = 1.25;
     }
 
     // Floor Landing + 60 FPS Squash Reaction
@@ -2475,8 +2491,11 @@
       player.vy = 0;
       player.grounded = true;
       player.coyote = 0.14;
-      player.wallSide = 0;
-      player.wallTimer = 1.2;
+      if (player.wallSide !== 0) {
+        player.wallSide = 0;
+        player.wallTimer = 0;
+        player.wallCd = 1.25;
+      }
       if (seg.checkpoint && player.z < player.checkpointZ - 10) {
         player.checkpointZ = seg.zStart - 4;
         if (!ghostMode) player.hp = player.maxHp;
