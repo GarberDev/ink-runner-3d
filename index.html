@@ -52,6 +52,26 @@
         box-shadow: none;
       }
     }
+    #stage-shell:fullscreen,
+    #stage-shell:-webkit-full-screen,
+    body.fs-expanded #stage-shell {
+      background: #020307;
+    }
+    #stage-shell:fullscreen #phone-frame,
+    #stage-shell:-webkit-full-screen #phone-frame,
+    body.fs-expanded #phone-frame {
+      width: min(100vw, calc(100dvh * 9 / 16));
+      height: min(100dvh, calc(100vw * 16 / 9));
+      max-width: none;
+      max-height: none;
+      border-radius: 0;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.9);
+    }
+    .icon-btn.fs-active {
+      border-color: rgba(56, 189, 248, 0.72);
+      color: #7dd3fc;
+      background: rgba(12, 56, 92, 0.85);
+    }
     canvas#gl, canvas#fx {
       position: absolute;
       inset: 0;
@@ -517,10 +537,11 @@
           </div>
 
           <div class="hud-col right">
-            <div style="display:flex;align-items:center;gap:6px;">
+            <div style="display:flex;align-items:center;gap:5px;">
               <div class="chip" id="hud-dist" style="font-family:ui-monospace,monospace;">0m</div>
-              <button id="btn-mute" class="icon-btn" title="Sound">🔊</button>
-              <button id="btn-pause" class="icon-btn" title="Pause">☰</button>
+              <button id="btn-fullscreen" class="icon-btn" title="Full Screen" aria-label="Full Screen">⛶</button>
+              <button id="btn-mute" class="icon-btn" title="Sound" aria-label="Sound">🔊</button>
+              <button id="btn-pause" class="icon-btn" title="Pause" aria-label="Pause">☰</button>
             </div>
             <div id="hud-combo-chip" class="chip combo-chip hidden" style="color:#fde047;">
               <div class="combo-top">
@@ -617,7 +638,10 @@
       <div id="overlay-title" class="overlay">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span class="chip" style="color:#fcd34d;font-size:11px;letter-spacing:0.1em;">DARK 3D · 60 FPS INK</span>
-          <button id="btn-mute-title" class="icon-btn" title="Sound">🔊</button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button id="btn-fullscreen-title" class="icon-btn" title="Full Screen" aria-label="Full Screen">⛶</button>
+            <button id="btn-mute-title" class="icon-btn" title="Sound" aria-label="Sound">🔊</button>
+          </div>
         </div>
 
         <div style="display:flex;flex-direction:column;align-items:center;margin:auto 0;">
@@ -810,6 +834,9 @@
     modeGhost: document.getElementById('mode-ghost'),
     btnMute: document.getElementById('btn-mute'),
     btnMuteTitle: document.getElementById('btn-mute-title'),
+    btnFullscreen: document.getElementById('btn-fullscreen'),
+    btnFullscreenTitle: document.getElementById('btn-fullscreen-title'),
+    stageShell: document.getElementById('stage-shell'),
   };
 
   // =========================================================================
@@ -3461,8 +3488,13 @@
     if (boss && !bossTriggered && player.z <= bossArenaZ - 2.0) {
       bossTriggered = true;
       bossCamBlend = 0;
+      player.fellOutWindow = 0;
       player.checkpointZ = bossArenaZ - 4.2;
       player.wallSide = 0; player.wallTimer = 0; player.heliActive = false;
+      touchState.jump = false;
+      ui.btnLeft.classList.remove('active');
+      ui.btnRight.classList.remove('active');
+      ui.btnJump.classList.remove('active');
       player.orbitAngle = Math.atan2(player.x, Math.max(2.5, player.z - bossCenterZ));
       player.orbitVel = 0;
       player.orbitR = Math.max(7.0, Math.min(13.0, Math.hypot(player.x, player.z - bossCenterZ)));
@@ -3631,7 +3663,9 @@
 
     // Update Telegraphed Radial Floor Danger Beams (wrap-safe across full 360° laps!)
     for (let i = dangerLanes.length - 1; i >= 0; i--) {
+      if (i >= dangerLanes.length) continue;
       const dl = dangerLanes[i];
+      if (!dl) continue;
       if (!dl.blasted) {
         dl.timer -= dt;
         if (dl.timer <= 0) {
@@ -3640,6 +3674,7 @@
           shake = 0.34;
           if (bossTriggered && Math.abs(angleDiff(player.orbitAngle, dl.angle)) < 0.20) {
             damagePlayer('Caught in the boss radial beam! Use ROLL');
+            if (gameState !== 'playing') break;
           }
         }
       } else {
@@ -3650,8 +3685,9 @@
 
     // Update Radial Space-Invader Storybook Minions (free 360° continuous orbit!)
     for (let i = invaders.length - 1; i >= 0; i--) {
+      if (i >= invaders.length) continue;
       const m = invaders[i];
-      if (m.dead) { invaders.splice(i, 1); continue; }
+      if (!m || m.dead) { invaders.splice(i, 1); continue; }
       m.animT += dt;
       if (m.flash > 0) m.flash -= dt;
       m.ang += m.angVel * dt;
@@ -3661,6 +3697,7 @@
       if (Math.hypot(m.x - player.x, m.z - player.z) < 1.55) {
         m.dead = true;
         damagePlayer('Overrun by storybook invaders!');
+        if (gameState !== 'playing') break;
       } else if (m.rad > BOSS_ORBIT_R + 2.6) {
         m.dead = true;
       }
@@ -3668,7 +3705,9 @@
 
     // Update Auto-Fired 3D Ink Shurikens!
     for (let i = shurikens.length - 1; i >= 0; i--) {
+      if (i >= shurikens.length) continue;
       const s = shurikens[i];
+      if (!s) continue;
       s.life -= dt;
       s.x += (s.vx || 0) * dt;
       s.z += s.vz * dt;
@@ -3692,12 +3731,15 @@
         hitBoss3D(0.28, '', 0, true);
         addBossStagger(8, boss.x, boss.y + 1.5, boss.z);
       }
-      if (consumed) shurikens.splice(i, 1);
+      if (consumed && i < shurikens.length && shurikens[i] === s) shurikens.splice(i, 1);
+      if (shurikens.length === 0) break;
     }
 
-    // Update Projectiles
+    // Update Projectiles (safe against mid-loop clears when parry breaks Boss shield or triggers K.O.!)
     for (let i = projectiles.length - 1; i >= 0; i--) {
+      if (i >= projectiles.length) continue;
       const p = projectiles[i];
+      if (!p) continue;
       p.life -= dt;
       if (p.g) p.vy -= p.g * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
@@ -3723,6 +3765,7 @@
         } else if (d < p.r + 0.62) {
           projectiles.splice(i, 1);
           damagePlayer('Struck by a storybook projectile');
+          if (gameState !== 'playing') break;
         }
       } else {
         let hit = false;
@@ -3734,7 +3777,8 @@
           addBossStagger(34, boss.x, boss.y + 2, boss.z);
           hit = true;
         }
-        if (hit) projectiles.splice(i, 1);
+        if (projectiles.length === 0) break;
+        if (hit && i < projectiles.length && projectiles[i] === p) projectiles.splice(i, 1);
       }
     }
 
@@ -4643,17 +4687,79 @@
   ui.btnMute.addEventListener('click', () => AudioFX.toggleMute());
   ui.btnMuteTitle.addEventListener('click', () => AudioFX.toggleMute());
 
+  function isNativeFullscreen() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function syncFullscreenUI() {
+    const active = isNativeFullscreen() || document.body.classList.contains('fs-expanded');
+    for (const btn of [ui.btnFullscreen, ui.btnFullscreenTitle]) {
+      if (!btn) continue;
+      btn.textContent = active ? '⤢' : '⛶';
+      btn.title = active ? 'Exit Full Screen' : 'Full Screen';
+      btn.classList.toggle('fs-active', active);
+    }
+    resizeAll();
+  }
+  function toggleFullscreen() {
+    AudioFX.init();
+    AudioFX.uiClick();
+    try {
+      if (isNativeFullscreen()) {
+        const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exitFn) {
+          const p = exitFn.call(document);
+          if (p && p.catch) p.catch(() => {});
+        }
+        document.body.classList.remove('fs-expanded');
+        syncFullscreenUI();
+        return;
+      }
+      if (document.body.classList.contains('fs-expanded')) {
+        document.body.classList.remove('fs-expanded');
+        syncFullscreenUI();
+        return;
+      }
+      const target = ui.stageShell || document.documentElement;
+      const reqFn = target.requestFullscreen || target.webkitRequestFullscreen;
+      if (reqFn) {
+        const p = reqFn.call(target);
+        if (p && p.then) {
+          p.then(() => syncFullscreenUI()).catch(() => {
+            document.body.classList.add('fs-expanded');
+            syncFullscreenUI();
+          });
+        } else {
+          syncFullscreenUI();
+        }
+      } else {
+        document.body.classList.add('fs-expanded');
+        syncFullscreenUI();
+      }
+    } catch (_) {
+      document.body.classList.toggle('fs-expanded');
+      syncFullscreenUI();
+    }
+  }
+  ui.btnFullscreen.addEventListener('click', toggleFullscreen);
+  ui.btnFullscreenTitle.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', syncFullscreenUI);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+
   // Initialize dark 3D preview behind title screen
   buildStage(0);
 
   let lastTs = performance.now();
   function loop(ts) {
-    const dt = Math.min((ts - lastTs) / 1000, 0.05);
-    lastTs = ts;
-    update(dt);
-    render(dt);
-    updateHUD();
     requestAnimationFrame(loop);
+    const dt = Math.min(Math.max(0, (ts - lastTs) / 1000), 0.05);
+    lastTs = ts;
+    try {
+      update(dt);
+      render(dt);
+      updateHUD();
+    } catch (err) {
+      console.error('Frame error:', err);
+    }
   }
   requestAnimationFrame(loop);
 })();
